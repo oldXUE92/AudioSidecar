@@ -26,4 +26,16 @@ $verifySrc = @(
 & $csc /nologo /target:exe /platform:anycpu "/out:$outDir\verify.exe" @refs @verifySrc
 if ($LASTEXITCODE -ne 0) { throw "build failed (verify)" }
 
-Write-Host "OK: $outDir\Sidecar.exe , $outDir\verify.exe"
+# Mirror engine self-test helper (console): verify_mirror.exe <targetDeviceId>
+$verifyMirrorSrc = @(
+    (Join-Path $root 'tools\VerifyMirror.cs'),
+    (Join-Path $root 'src\Interop.cs'),
+    (Join-Path $root 'src\DeviceManager.cs'),
+    (Join-Path $root 'src\Wasapi.cs'),
+    (Join-Path $root 'src\SampleConverter.cs'),
+    (Join-Path $root 'src\MirrorEngine.cs')
+)
+& $csc /nologo /target:exe /platform:anycpu "/out:$outDir\verify_mirror.exe" @refs @verifyMirrorSrc
+if ($LASTEXITCODE -ne 0) { throw "build failed (verify_mirror)" }
+
+Write-Host "OK: $outDir\Sidecar.exe , $outDir\verify.exe , $outDir\verify_mirror.exe"
