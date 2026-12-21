@@ -17,10 +17,13 @@ namespace Sidecar
                 return 0;
             }
 
+            var specs = new System.Collections.Generic.List<MirrorEngine.TargetSpec>();
+            specs.Add(new MirrorEngine.TargetSpec { DeviceId = targetId, Volume = 1f });
+
             var engine = new MirrorEngine();
             engine.Log += delegate(string m) { Console.WriteLine("[mirror] " + m); };
 
-            bool ok = engine.Start(targetId);
+            bool ok = engine.Start(specs, 50);
             Console.WriteLine("Start=" + ok);
             if (ok)
             {

@@ -12,6 +12,9 @@ namespace Sidecar
         public uint HotkeyKey = 0x4C;            // 'L'
         public uint MirrorHotkeyModifiers = 0x1; // Alt
         public uint MirrorHotkeyKey = 0x4D;      // 'M'
+        public List<string> MirrorTargetIds = new List<string>();
+        public int MirrorVolume = 100;           // 0..100
+        public int MirrorLatency = 1;            // 0=低 1=中 2=高
         public bool StartWithWindows = false;
 
         private static string Dir
@@ -43,6 +46,9 @@ namespace Sidecar
                     else if (k == "hotkey_key") { uint kk; if (uint.TryParse(v, out kk)) s.HotkeyKey = kk; }
                     else if (k == "mirror_hotkey_mod") { uint m; if (uint.TryParse(v, out m)) s.MirrorHotkeyModifiers = m; }
                     else if (k == "mirror_hotkey_key") { uint kk; if (uint.TryParse(v, out kk)) s.MirrorHotkeyKey = kk; }
+                    else if (k == "mirror_target_ids") { s.MirrorTargetIds = new List<string>(v.Split(new char[] { '|' }, StringSplitOptions.RemoveEmptyEntries)); }
+                    else if (k == "mirror_volume") { int vol; if (int.TryParse(v, out vol)) s.MirrorVolume = vol; }
+                    else if (k == "mirror_latency") { int l; if (int.TryParse(v, out l)) s.MirrorLatency = l; }
                     else if (k == "startup") { s.StartWithWindows = (v == "1"); }
                     else if (k == "switch_ids") { s.SwitchDeviceIds = new List<string>(v.Split(new char[] { '|' }, StringSplitOptions.RemoveEmptyEntries)); }
                 }
@@ -62,6 +68,9 @@ namespace Sidecar
                 sb.AppendLine("hotkey_key=" + HotkeyKey);
                 sb.AppendLine("mirror_hotkey_mod=" + MirrorHotkeyModifiers);
                 sb.AppendLine("mirror_hotkey_key=" + MirrorHotkeyKey);
+                sb.AppendLine("mirror_target_ids=" + string.Join("|", MirrorTargetIds.ToArray()));
+                sb.AppendLine("mirror_volume=" + MirrorVolume);
+                sb.AppendLine("mirror_latency=" + MirrorLatency);
                 sb.AppendLine("startup=" + (StartWithWindows ? "1" : "0"));
                 sb.AppendLine("switch_ids=" + string.Join("|", SwitchDeviceIds.ToArray()));
                 File.WriteAllText(SettingsFile, sb.ToString());

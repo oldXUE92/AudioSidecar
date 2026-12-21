@@ -23,11 +23,16 @@ namespace Sidecar
         private TextBox _txtKey;
         private CheckBox _chkMCtrl, _chkMAlt, _chkMShift, _chkMWin;
         private TextBox _txtMKey;
-        private CheckBox _chkStartup;
-        private ComboBox _cmbMirrorTarget;
+        private CheckedListBox _listMirrorTargets;
+        private TrackBar _trackVolume;
+        private Label _lblVolumeValue;
+        private ComboBox _cmbLatency;
         private CheckBox _chkMirror;
+        private CheckBox _chkStartup;
         private Label _lblStatus;
         private Label _lblMirrorStatus;
+
+        private static readonly int[] LatencyValues = { 20, 50, 120 };
 
         public MainForm(AppSettings settings)
         {
@@ -48,6 +53,11 @@ namespace Sidecar
             ApplyHotkey();
             ApplyMirrorHotkey();
             _chkStartup.Checked = _settings.StartWithWindows;
+
+            _trackVolume.Value = _settings.MirrorVolume;
+            _lblVolumeValue.Text = _settings.MirrorVolume + "%";
+            _cmbLatency.SelectedIndex = (_settings.MirrorLatency >= 0 && _settings.MirrorLatency < LatencyValues.Length) ? _settings.MirrorLatency : 1;
+
             RefreshDevices();
         }
 
@@ -73,8 +83,8 @@ namespace Sidecar
         private void BuildUi()
         {
             Text = "Sidecar";
-            ClientSize = new Size(460, 646);
-            MinimumSize = new Size(460, 646);
+            ClientSize = new Size(460, 706);
+            MinimumSize = new Size(460, 706);
             MaximizeBox = false;
             StartPosition = FormStartPosition.CenterScreen;
 
@@ -85,7 +95,7 @@ namespace Sidecar
 
             _listDevices = new CheckedListBox();
             _listDevices.Location = new Point(12, 32);
-            _listDevices.Size = new Size(436, 140);
+            _listDevices.Size = new Size(436, 124);
             _listDevices.IntegralHeight = false;
             _listDevices.CheckOnClick = true;
             _listDevices.Anchor = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right;
@@ -93,7 +103,7 @@ namespace Sidecar
 
             var gbHotkey = new GroupBox();
             gbHotkey.Text = "切换热键";
-            gbHotkey.Location = new Point(12, 178);
+            gbHotkey.Location = new Point(12, 162);
             gbHotkey.Size = new Size(436, 96);
             gbHotkey.Anchor = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right;
 
@@ -113,7 +123,7 @@ namespace Sidecar
 
             var gbMirrorHotkey = new GroupBox();
             gbMirrorHotkey.Text = "镜像热键（开关声音镜像）";
-            gbMirrorHotkey.Location = new Point(12, 282);
+            gbMirrorHotkey.Location = new Point(12, 266);
             gbMirrorHotkey.Size = new Size(436, 96);
             gbMirrorHotkey.Anchor = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right;
 
@@ -133,35 +143,50 @@ namespace Sidecar
 
             var gbMirror = new GroupBox();
             gbMirror.Text = "声音镜像（让旁边的人听到）";
-            gbMirror.Location = new Point(12, 386);
-            gbMirror.Size = new Size(436, 118);
+            gbMirror.Location = new Point(12, 370);
+            gbMirror.Size = new Size(436, 236);
             gbMirror.Anchor = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right;
 
-            var lblTarget = new Label(); lblTarget.Text = "镜像到:"; lblTarget.Location = new Point(12, 28); lblTarget.AutoSize = true;
-            _cmbMirrorTarget = new ComboBox(); _cmbMirrorTarget.Location = new Point(70, 25); _cmbMirrorTarget.Size = new Size(350, 21); _cmbMirrorTarget.DropDownStyle = ComboBoxStyle.DropDownList;
-            _chkMirror = new CheckBox(); _chkMirror.Text = "启用镜像"; _chkMirror.Location = new Point(12, 58); _chkMirror.AutoSize = true;
-            _chkMirror.CheckedChanged += OnMirrorToggle;
-            _lblMirrorStatus = new Label(); _lblMirrorStatus.Location = new Point(12, 86); _lblMirrorStatus.Size = new Size(410, 22); _lblMirrorStatus.ForeColor = Color.Gray;
+            var lblTarget = new Label(); lblTarget.Text = "镜像到（可多选，勿选当前默认）:"; lblTarget.Location = new Point(12, 20); lblTarget.AutoSize = true;
+            _listMirrorTargets = new CheckedListBox(); _listMirrorTargets.Location = new Point(12, 40); _listMirrorTargets.Size = new Size(410, 84);
+            _listMirrorTargets.IntegralHeight = false; _listMirrorTargets.CheckOnClick = true;
+            _listMirrorTargets.ItemCheck += OnMirrorTargetCheck;
 
-            gbMirror.Controls.AddRange(new Control[] { lblTarget, _cmbMirrorTarget, _chkMirror, _lblMirrorStatus });
+            var lblVolume = new Label(); lblVolume.Text = "音量:"; lblVolume.Location = new Point(12, 132); lblVolume.AutoSize = true;
+            _trackVolume = new TrackBar(); _trackVolume.Location = new Point(58, 128); _trackVolume.Size = new Size(220, 45);
+            _trackVolume.Minimum = 0; _trackVolume.Maximum = 100; _trackVolume.TickFrequency = 10; _trackVolume.SmallChange = 5; _trackVolume.LargeChange = 10;
+            _trackVolume.ValueChanged += OnVolumeChanged;
+            _lblVolumeValue = new Label(); _lblVolumeValue.Location = new Point(286, 134); _lblVolumeValue.AutoSize = true; _lblVolumeValue.Text = "100%";
+
+            var lblLatency = new Label(); lblLatency.Text = "缓冲:"; lblLatency.Location = new Point(12, 174); lblLatency.AutoSize = true;
+            _cmbLatency = new ComboBox(); _cmbLatency.Location = new Point(58, 170); _cmbLatency.Size = new Size(120, 23); _cmbLatency.DropDownStyle = ComboBoxStyle.DropDownList;
+            _cmbLatency.Items.AddRange(new object[] { "低 (20ms)", "中 (50ms)", "高 (120ms)" });
+            _cmbLatency.SelectedIndexChanged += OnLatencyChanged;
+
+            _chkMirror = new CheckBox(); _chkMirror.Text = "启用镜像"; _chkMirror.Location = new Point(200, 172); _chkMirror.AutoSize = true;
+            _chkMirror.CheckedChanged += OnMirrorToggle;
+
+            _lblMirrorStatus = new Label(); _lblMirrorStatus.Location = new Point(12, 202); _lblMirrorStatus.Size = new Size(410, 20); _lblMirrorStatus.ForeColor = Color.Gray;
+
+            gbMirror.Controls.AddRange(new Control[] { lblTarget, _listMirrorTargets, lblVolume, _trackVolume, _lblVolumeValue, lblLatency, _cmbLatency, _chkMirror, _lblMirrorStatus });
 
             _chkStartup = new CheckBox();
             _chkStartup.Text = "开机自动启动";
-            _chkStartup.Location = new Point(12, 512);
+            _chkStartup.Location = new Point(12, 614);
             _chkStartup.AutoSize = true;
             _chkStartup.CheckedChanged += OnStartupChanged;
 
-            var btnSwitch = new Button(); btnSwitch.Text = "立即切换"; btnSwitch.Location = new Point(12, 544); btnSwitch.Size = new Size(96, 30);
+            var btnSwitch = new Button(); btnSwitch.Text = "立即切换"; btnSwitch.Location = new Point(12, 646); btnSwitch.Size = new Size(96, 30);
             btnSwitch.Click += delegate { CycleDevice(); };
-            var btnRefresh = new Button(); btnRefresh.Text = "刷新设备"; btnRefresh.Location = new Point(114, 544); btnRefresh.Size = new Size(96, 30);
+            var btnRefresh = new Button(); btnRefresh.Text = "刷新设备"; btnRefresh.Location = new Point(114, 646); btnRefresh.Size = new Size(96, 30);
             btnRefresh.Click += delegate { RefreshDevices(); };
-            var btnExit = new Button(); btnExit.Text = "退出"; btnExit.Location = new Point(352, 544); btnExit.Size = new Size(96, 30);
+            var btnExit = new Button(); btnExit.Text = "退出"; btnExit.Location = new Point(352, 646); btnExit.Size = new Size(96, 30);
             btnExit.Click += delegate { ExitApp(); };
 
             _lblStatus = new Label();
-            _lblStatus.Location = new Point(12, 584);
-            _lblStatus.Size = new Size(436, 56);
-            _lblStatus.Anchor = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right;
+            _lblStatus.Location = new Point(12, 682);
+            _lblStatus.AutoSize = true;
+            _lblStatus.Anchor = AnchorStyles.Top | AnchorStyles.Left;
 
             Controls.AddRange(new Control[] { lblDevices, _listDevices, gbHotkey, gbMirrorHotkey, gbMirror, _chkStartup, btnSwitch, btnRefresh, btnExit, _lblStatus });
         }
@@ -178,10 +203,6 @@ namespace Sidecar
                 var def = DeviceManager.GetDefaultRenderDevice();
                 if (def != null) defId = def.Id;
 
-                string selTargetId = null;
-                var sel = _cmbMirrorTarget.SelectedItem as AudioDevice;
-                if (sel != null) selTargetId = sel.Id;
-
                 _listDevices.Items.Clear();
                 foreach (var d in _devices)
                 {
@@ -190,15 +211,13 @@ namespace Sidecar
                     _listDevices.Items.Add(label, _settings.SwitchDeviceIds.Contains(d.Id));
                 }
 
-                _cmbMirrorTarget.Items.Clear();
-                int selIndex = -1;
-                for (int i = 0; i < _devices.Count; i++)
+                _listMirrorTargets.Items.Clear();
+                foreach (var d in _devices)
                 {
-                    _cmbMirrorTarget.Items.Add(_devices[i]);
-                    if (selTargetId != null && _devices[i].Id == selTargetId) selIndex = i;
+                    string label = d.Name;
+                    if (defId != null && d.Id == defId) label = d.Name + "  (当前默认)";
+                    _listMirrorTargets.Items.Add(label, _settings.MirrorTargetIds.Contains(d.Id));
                 }
-                if (selIndex >= 0) _cmbMirrorTarget.SelectedIndex = selIndex;
-                else if (_cmbMirrorTarget.Items.Count > 0) _cmbMirrorTarget.SelectedIndex = 0;
             }
             finally
             {
@@ -219,6 +238,22 @@ namespace Sidecar
             else
             {
                 _settings.SwitchDeviceIds.Remove(id);
+            }
+            _settings.Save();
+        }
+
+        private void OnMirrorTargetCheck(object sender, ItemCheckEventArgs e)
+        {
+            if (_updatingList) return;
+            if (e.Index < 0 || e.Index >= _devices.Count) return;
+            string id = _devices[e.Index].Id;
+            if (e.NewValue == CheckState.Checked)
+            {
+                if (!_settings.MirrorTargetIds.Contains(id)) _settings.MirrorTargetIds.Add(id);
+            }
+            else
+            {
+                _settings.MirrorTargetIds.Remove(id);
             }
             _settings.Save();
         }
@@ -253,16 +288,20 @@ namespace Sidecar
             RefreshDevices();
             UpdateTrayTooltip();
 
-            // 安全：若新默认设备 == 镜像目标，停止镜像（避免自激）
-            if (_mirror != null && _mirror.IsRunning)
+            // 安全：若新默认设备是某个镜像目标，停止镜像（避免自激）
+            if (_mirror != null && _mirror.IsRunning && IsMirrorTarget(target))
             {
-                var mTarget = _cmbMirrorTarget.SelectedItem as AudioDevice;
-                if (mTarget != null && mTarget.Id == target)
-                {
-                    _mirror.Stop();
-                    _chkMirror.Checked = false;
-                }
+                _mirror.Stop();
+                _chkMirror.Checked = false;
             }
+        }
+
+        private bool IsMirrorTarget(string deviceId)
+        {
+            for (int i = 0; i < _listMirrorTargets.Items.Count; i++)
+                if (_listMirrorTargets.GetItemChecked(i) && i < _devices.Count && _devices[i].Id == deviceId)
+                    return true;
+            return false;
         }
 
         private string DeviceName(string id)
@@ -295,7 +334,7 @@ namespace Sidecar
             win.Checked = (mods & 0x8) != 0;
         }
 
-        private bool IsModifierKey(Keys k)
+        private static bool IsModifierKey(Keys k)
         {
             return k == Keys.None || k == Keys.ControlKey || k == Keys.Menu ||
                    k == Keys.ShiftKey || k == Keys.LWin || k == Keys.RWin;
@@ -349,39 +388,55 @@ namespace Sidecar
             if (!ok) SetStatus("镜像热键注册失败（可能已被占用）");
         }
 
-        private void OnApplyHotkey(object sender, EventArgs e)
-        {
-            ApplyHotkey();
-            UpdateStatus();
-        }
-
-        private void OnApplyMirrorHotkey(object sender, EventArgs e)
-        {
-            ApplyMirrorHotkey();
-            UpdateStatus();
-        }
+        private void OnApplyHotkey(object sender, EventArgs e) { ApplyHotkey(); UpdateStatus(); }
+        private void OnApplyMirrorHotkey(object sender, EventArgs e) { ApplyMirrorHotkey(); UpdateStatus(); }
 
         // ---------- Mirror ----------
+
+        private void OnVolumeChanged(object sender, EventArgs e)
+        {
+            _lblVolumeValue.Text = _trackVolume.Value + "%";
+            _settings.MirrorVolume = _trackVolume.Value;
+            _settings.Save();
+        }
+
+        private void OnLatencyChanged(object sender, EventArgs e)
+        {
+            _settings.MirrorLatency = _cmbLatency.SelectedIndex;
+            _settings.Save();
+        }
+
+        private int LatencyMs()
+        {
+            int idx = _cmbLatency.SelectedIndex;
+            if (idx < 0 || idx >= LatencyValues.Length) idx = 1;
+            return LatencyValues[idx];
+        }
 
         private void OnMirrorToggle(object sender, EventArgs e)
         {
             if (_chkMirror.Checked)
             {
-                var target = _cmbMirrorTarget.SelectedItem as AudioDevice;
-                if (target == null)
-                {
-                    _chkMirror.Checked = false;
-                    _lblMirrorStatus.Text = "请先选择镜像目标设备";
-                    return;
-                }
+                var specs = new List<MirrorEngine.TargetSpec>();
+                string defId = null;
                 var def = DeviceManager.GetDefaultRenderDevice();
-                if (def != null && def.Id == target.Id)
+                if (def != null) defId = def.Id;
+
+                for (int i = 0; i < _listMirrorTargets.Items.Count; i++)
+                {
+                    if (!_listMirrorTargets.GetItemChecked(i) || i >= _devices.Count) continue;
+                    if (_devices[i].Id == defId) continue; // skip default => avoid feedback
+                    specs.Add(new MirrorEngine.TargetSpec { DeviceId = _devices[i].Id, Volume = _trackVolume.Value / 100f });
+                }
+
+                if (specs.Count == 0)
                 {
                     _chkMirror.Checked = false;
-                    _lblMirrorStatus.Text = "目标与默认设备相同，已忽略（避免自激）";
+                    _lblMirrorStatus.Text = "请先勾选镜像目标（不能是当前默认设备）";
                     return;
                 }
-                if (!_mirror.Start(target.Id))
+
+                if (!_mirror.Start(specs, LatencyMs()))
                     _chkMirror.Checked = false;
             }
             else
