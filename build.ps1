@@ -14,7 +14,7 @@ $outDir = Join-Path $root 'dist'
 New-Item -ItemType Directory -Force -Path $outDir | Out-Null
 
 # Product (GUI, no console window)
-& $csc /nologo /target:winexe /platform:anycpu /optimize+ "/out:$outDir\Sidecar.exe" @refs @src
+& $csc /nologo /target:winexe /platform:anycpu /optimize+ "/resource:$root\app.ico,app.ico" "/out:$outDir\Sidecar.exe" @refs @src
 if ($LASTEXITCODE -ne 0) { throw "build failed (app)" }
 
 # Verify helper (console) for device enumeration checks

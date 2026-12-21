@@ -16,7 +16,7 @@ namespace Sidecar
             var form = new MainForm(settings);
 
             var tray = new NotifyIcon();
-            tray.Icon = SystemIcons.Application;
+            tray.Icon = LoadAppIcon();
             tray.Text = "Sidecar";
             tray.Visible = true;
 
@@ -38,6 +38,20 @@ namespace Sidecar
 
             Application.Run(form);
             return 0;
+        }
+
+        private static Icon LoadAppIcon()
+        {
+            try
+            {
+                var asm = System.Reflection.Assembly.GetExecutingAssembly();
+                using (var stream = asm.GetManifestResourceStream("app.ico"))
+                {
+                    if (stream != null) return new Icon(stream);
+                }
+            }
+            catch { }
+            return SystemIcons.Application;
         }
     }
 }
