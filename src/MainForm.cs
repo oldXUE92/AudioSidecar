@@ -17,6 +17,9 @@ namespace Sidecar
         private uint _capturedKey;
         private uint _capturedMirrorKey;
         private bool _updatingList;
+        private Timer _defaultPollTimer;
+        private string _lastDefaultId;
+        private string _mirrorSourceId;
 
         private CheckedListBox _listDevices;
         private CheckBox _chkCtrl, _chkAlt, _chkShift, _chkWin;
@@ -59,6 +62,14 @@ namespace Sidecar
             _cmbLatency.SelectedIndex = (_settings.MirrorLatency >= 0 && _settings.MirrorLatency < LatencyValues.Length) ? _settings.MirrorLatency : 1;
 
             RefreshDevices();
+
+            var d0 = DeviceManager.GetDefaultRenderDevice();
+            _lastDefaultId = (d0 != null) ? d0.Id : null;
+
+            _defaultPollTimer = new Timer();
+            _defaultPollTimer.Interval = 1500;
+            _defaultPollTimer.Tick += OnPollTick;
+            _defaultPollTimer.Start();
         }
 
         public void SetTray(NotifyIcon tray) { _tray = tray; }
@@ -71,6 +82,8 @@ namespace Sidecar
         }
 
         public void SwitchNow() { CycleDevice(); }
+
+        public void ToggleMirror() { _chkMirror.Checked = !_chkMirror.Checked; }
 
         public void ExitApp()
         {
@@ -158,7 +171,7 @@ namespace Sidecar
             _trackVolume.ValueChanged += OnVolumeChanged;
             _lblVolumeValue = new Label(); _lblVolumeValue.Location = new Point(286, 134); _lblVolumeValue.AutoSize = true; _lblVolumeValue.Text = "100%";
 
-            var lblLatency = new Label(); lblLatency.Text = "镜像声音延迟:"; lblLatency.Location = new Point(12, 174); lblLatency.AutoSize = true;
+            var lblLatency = new Label(); lblLatency.Text = "延迟:"; lblLatency.Location = new Point(12, 174); lblLatency.AutoSize = true;
             _cmbLatency = new ComboBox(); _cmbLatency.Location = new Point(58, 170); _cmbLatency.Size = new Size(120, 23); _cmbLatency.DropDownStyle = ComboBoxStyle.DropDownList;
             _cmbLatency.Items.AddRange(new object[] { "最快 20ms", "平衡 50ms", "最稳 120ms" });
             _cmbLatency.SelectedIndexChanged += OnLatencyChanged;
@@ -287,13 +300,7 @@ namespace Sidecar
             SetStatus(ok ? ("已切换到: " + name) : ("切换失败: " + name));
             RefreshDevices();
             UpdateTrayTooltip();
-
-            // 安全：若新默认设备是某个镜像目标，停止镜像（避免自激）
-            if (_mirror != null && _mirror.IsRunning && IsMirrorTarget(target))
-            {
-                _mirror.Stop();
-                _chkMirror.Checked = false;
-            }
+            SyncMirrorState();
         }
 
         private bool IsMirrorTarget(string deviceId)
@@ -415,37 +422,80 @@ namespace Sidecar
 
         private void OnMirrorToggle(object sender, EventArgs e)
         {
-            if (_chkMirror.Checked)
-            {
-                var specs = new List<MirrorEngine.TargetSpec>();
-                string defId = null;
-                var def = DeviceManager.GetDefaultRenderDevice();
-                if (def != null) defId = def.Id;
-
-                for (int i = 0; i < _listMirrorTargets.Items.Count; i++)
-                {
-                    if (!_listMirrorTargets.GetItemChecked(i) || i >= _devices.Count) continue;
-                    if (_devices[i].Id == defId) continue; // skip default => avoid feedback
-                    specs.Add(new MirrorEngine.TargetSpec { DeviceId = _devices[i].Id, Volume = _trackVolume.Value / 100f });
-                }
-
-                if (specs.Count == 0)
-                {
-                    _chkMirror.Checked = false;
-                    _lblMirrorStatus.Text = "请先勾选镜像目标（不能是当前默认设备）";
-                    return;
-                }
-
-                if (!_mirror.Start(specs, LatencyMs()))
-                    _chkMirror.Checked = false;
-            }
-            else
-            {
-                _mirror.Stop();
-            }
+            SyncMirrorState();
         }
 
         private void OnMirrorLog(string msg)
+        {
+            if (!IsHandleCreated) return;
+            BeginInvoke(new Action(delegate { _lblMirrorStatus.Text = msg; }));
+        }
+
+        private void OnPollTick(object sender, EventArgs e)
+        {
+            var def = DeviceManager.GetDefaultRenderDevice();
+            string defId = (def != null) ? def.Id : null;
+            if (defId == _lastDefaultId) return;
+            _lastDefaultId = defId;
+            UpdateStatus();
+            UpdateTrayTooltip();
+            SyncMirrorState();
+        }
+
+        private void SyncMirrorState()
+        {
+            var def = DeviceManager.GetDefaultRenderDevice();
+            string defId = (def != null) ? def.Id : null;
+
+            if (!_chkMirror.Checked)
+            {
+                if (_mirror.IsRunning) _mirror.Stop();
+                _mirrorSourceId = null;
+                return;
+            }
+
+            if (IsMirrorTarget(defId))
+            {
+                if (_mirror.IsRunning) _mirror.Stop();
+                _mirrorSourceId = null;
+                SetMirrorStatus("已暂停（默认设备 = 镜像目标）");
+                return;
+            }
+
+            if (!_mirror.IsRunning || (_mirrorSourceId != null && _mirrorSourceId != defId))
+            {
+                var specs = BuildMirrorSpecs();
+                if (specs.Count == 0)
+                {
+                    _chkMirror.Checked = false;
+                    SetMirrorStatus("请先勾选镜像目标");
+                    return;
+                }
+                if (_mirror.IsRunning) _mirror.Stop();
+                if (_mirror.Start(specs, LatencyMs()))
+                    _mirrorSourceId = defId;
+                else
+                    _chkMirror.Checked = false;
+            }
+        }
+
+        private List<MirrorEngine.TargetSpec> BuildMirrorSpecs()
+        {
+            var specs = new List<MirrorEngine.TargetSpec>();
+            string defId = null;
+            var def = DeviceManager.GetDefaultRenderDevice();
+            if (def != null) defId = def.Id;
+
+            for (int i = 0; i < _listMirrorTargets.Items.Count; i++)
+            {
+                if (!_listMirrorTargets.GetItemChecked(i) || i >= _devices.Count) continue;
+                if (_devices[i].Id == defId) continue;
+                specs.Add(new MirrorEngine.TargetSpec { DeviceId = _devices[i].Id, Volume = _trackVolume.Value / 100f });
+            }
+            return specs;
+        }
+
+        private void SetMirrorStatus(string msg)
         {
             if (!IsHandleCreated) return;
             BeginInvoke(new Action(delegate { _lblMirrorStatus.Text = msg; }));
@@ -494,6 +544,7 @@ namespace Sidecar
                 Hide();
                 return;
             }
+            if (_defaultPollTimer != null) _defaultPollTimer.Stop();
             if (_hotkey != null) _hotkey.Unregister();
             if (_hotkeyMirror != null) _hotkeyMirror.Unregister();
             if (_mirror != null) _mirror.Stop();

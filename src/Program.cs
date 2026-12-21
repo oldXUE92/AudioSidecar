@@ -23,6 +23,7 @@ namespace Sidecar
             var menu = new ContextMenuStrip();
             menu.Items.Add("打开设置", null, delegate { form.ShowWindow(); });
             menu.Items.Add("立即切换", null, delegate { form.SwitchNow(); });
+            menu.Items.Add("开关镜像", null, delegate { form.ToggleMirror(); });
             menu.Items.Add("-");
             menu.Items.Add("退出", null, delegate { form.ExitApp(); });
             tray.ContextMenuStrip = menu;
