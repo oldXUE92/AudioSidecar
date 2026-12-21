@@ -1,0 +1,264 @@
+using System;
+using System.Collections.Generic;
+using System.Drawing;
+using System.Windows.Forms;
+
+namespace Sidecar
+{
+    public class MainForm : Form
+    {
+        private readonly AppSettings _settings;
+        private HotkeyManager _hotkey;
+        private List<AudioDevice> _devices = new List<AudioDevice>();
+        private NotifyIcon _tray;
+        private bool _allowClose;
+        private uint _capturedKey;
+
+        private CheckedListBox _listDevices;
+        private CheckBox _chkCtrl, _chkAlt, _chkShift, _chkWin;
+        private TextBox _txtKey;
+        private CheckBox _chkStartup;
+        private Label _lblStatus;
+
+        public MainForm(AppSettings settings)
+        {
+            _settings = settings;
+            _capturedKey = settings.HotkeyKey;
+            BuildUi();
+            _hotkey = new HotkeyManager(Handle, 1);
+            _hotkey.HotkeyPressed += OnSwitchHotkey;
+            LoadHotkeyUi();
+            ApplyHotkey();
+            _chkStartup.Checked = _settings.StartWithWindows;
+            RefreshDevices();
+        }
+
+        public void SetTray(NotifyIcon tray) { _tray = tray; }
+
+        public void ShowWindow()
+        {
+            Show();
+            WindowState = FormWindowState.Normal;
+            Activate();
+        }
+
+        public void SwitchNow() { CycleDevice(); }
+
+        public void ExitApp()
+        {
+            _allowClose = true;
+            Close();
+        }
+
+        // ---------- UI ----------
+
+        private void BuildUi()
+        {
+            Text = "Sidecar";
+            ClientSize = new Size(460, 462);
+            MinimumSize = new Size(460, 462);
+            MaximizeBox = false;
+            StartPosition = FormStartPosition.CenterScreen;
+
+            var lblDevices = new Label();
+            lblDevices.Text = "热键循环切换的设备（勾选）:";
+            lblDevices.Location = new Point(12, 12);
+            lblDevices.AutoSize = true;
+
+            _listDevices = new CheckedListBox();
+            _listDevices.Location = new Point(12, 34);
+            _listDevices.Size = new Size(436, 184);
+            _listDevices.IntegralHeight = false;
+            _listDevices.CheckOnClick = true;
+            _listDevices.Anchor = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right;
+
+            var gbHotkey = new GroupBox();
+            gbHotkey.Text = "切换热键";
+            gbHotkey.Location = new Point(12, 226);
+            gbHotkey.Size = new Size(436, 96);
+            gbHotkey.Anchor = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right;
+
+            _chkCtrl = new CheckBox(); _chkCtrl.Text = "Ctrl"; _chkCtrl.Location = new Point(12, 32); _chkCtrl.AutoSize = true;
+            _chkAlt = new CheckBox(); _chkAlt.Text = "Alt"; _chkAlt.Location = new Point(72, 32); _chkAlt.AutoSize = true;
+            _chkShift = new CheckBox(); _chkShift.Text = "Shift"; _chkShift.Location = new Point(120, 32); _chkShift.AutoSize = true;
+            _chkWin = new CheckBox(); _chkWin.Text = "Win"; _chkWin.Location = new Point(182, 32); _chkWin.AutoSize = true;
+
+            var lblKey = new Label(); lblKey.Text = "按键:"; lblKey.Location = new Point(244, 35); lblKey.AutoSize = true;
+            _txtKey = new TextBox(); _txtKey.Location = new Point(284, 32); _txtKey.Size = new Size(76, 23); _txtKey.ReadOnly = true;
+            _txtKey.KeyDown += OnKeyCapture;
+
+            var btnApplyHotkey = new Button(); btnApplyHotkey.Text = "应用"; btnApplyHotkey.Location = new Point(366, 31); btnApplyHotkey.Size = new Size(58, 25);
+            btnApplyHotkey.Click += OnApplyHotkey;
+
+            gbHotkey.Controls.AddRange(new Control[] { _chkCtrl, _chkAlt, _chkShift, _chkWin, lblKey, _txtKey, btnApplyHotkey });
+
+            _chkStartup = new CheckBox();
+            _chkStartup.Text = "开机自动启动";
+            _chkStartup.Location = new Point(12, 330);
+            _chkStartup.AutoSize = true;
+            _chkStartup.CheckedChanged += OnStartupChanged;
+
+            var btnSwitch = new Button(); btnSwitch.Text = "立即切换"; btnSwitch.Location = new Point(12, 366); btnSwitch.Size = new Size(96, 30);
+            btnSwitch.Click += delegate { CycleDevice(); };
+            var btnRefresh = new Button(); btnRefresh.Text = "刷新设备"; btnRefresh.Location = new Point(114, 366); btnRefresh.Size = new Size(96, 30);
+            btnRefresh.Click += delegate { RefreshDevices(); };
+            var btnExit = new Button(); btnExit.Text = "退出"; btnExit.Location = new Point(352, 366); btnExit.Size = new Size(96, 30);
+            btnExit.Click += delegate { ExitApp(); };
+
+            _lblStatus = new Label();
+            _lblStatus.Location = new Point(12, 406);
+            _lblStatus.Size = new Size(436, 40);
+            _lblStatus.Anchor = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right;
+
+            Controls.AddRange(new Control[] { lblDevices, _listDevices, gbHotkey, _chkStartup, btnSwitch, btnRefresh, btnExit, _lblStatus });
+        }
+
+        // ---------- Device switching ----------
+
+        private void RefreshDevices()
+        {
+            _devices = DeviceManager.GetRenderDevices();
+            string defId = null;
+            var def = DeviceManager.GetDefaultRenderDevice();
+            if (def != null) defId = def.Id;
+
+            _listDevices.Items.Clear();
+            foreach (var d in _devices)
+            {
+                string label = d.Name;
+                if (defId != null && d.Id == defId) label = d.Name + "  (当前默认)";
+                _listDevices.Items.Add(label, _settings.SwitchDeviceIds.Contains(d.Id));
+            }
+            UpdateStatus();
+        }
+
+        private List<string> GetCheckedIds()
+        {
+            var ids = new List<string>();
+            for (int i = 0; i < _listDevices.Items.Count; i++)
+            {
+                if (_listDevices.GetItemChecked(i) && i < _devices.Count)
+                    ids.Add(_devices[i].Id);
+            }
+            return ids;
+        }
+
+        private void CycleDevice()
+        {
+            var ids = GetCheckedIds();
+            if (ids.Count == 0) { SetStatus("请先勾选要切换的设备"); return; }
+
+            string current = null;
+            var def = DeviceManager.GetDefaultRenderDevice();
+            if (def != null) current = def.Id;
+
+            int pos = ids.IndexOf(current);
+            int next = (pos < 0) ? 0 : ((pos + 1) % ids.Count);
+            string target = ids[next];
+
+            bool ok = DeviceManager.SetDefaultDevice(target);
+            string name = DeviceName(target);
+            SetStatus(ok ? ("已切换到: " + name) : ("切换失败: " + name));
+            RefreshDevices();
+            UpdateTrayTooltip();
+        }
+
+        private string DeviceName(string id)
+        {
+            foreach (var d in _devices) if (d.Id == id) return d.Name;
+            return id;
+        }
+
+        // ---------- Hotkey ----------
+
+        private void OnSwitchHotkey() { CycleDevice(); }
+
+        private void OnKeyCapture(object sender, KeyEventArgs e)
+        {
+            if (e.KeyCode == Keys.None || e.KeyCode == Keys.ControlKey || e.KeyCode == Keys.Menu ||
+                e.KeyCode == Keys.ShiftKey || e.KeyCode == Keys.LWin || e.KeyCode == Keys.RWin)
+                return;
+            _capturedKey = (uint)e.KeyCode;
+            _txtKey.Text = ((Keys)_capturedKey).ToString();
+            e.SuppressKeyPress = true;
+        }
+
+        private void LoadHotkeyUi()
+        {
+            uint mods = _settings.HotkeyModifiers;
+            _chkCtrl.Checked = (mods & 0x2) != 0;
+            _chkAlt.Checked = (mods & 0x1) != 0;
+            _chkShift.Checked = (mods & 0x4) != 0;
+            _chkWin.Checked = (mods & 0x8) != 0;
+            _txtKey.Text = ((Keys)_settings.HotkeyKey).ToString();
+        }
+
+        private void ApplyHotkey()
+        {
+            uint mods = 0;
+            if (_chkCtrl.Checked) mods |= 0x2;
+            if (_chkAlt.Checked) mods |= 0x1;
+            if (_chkShift.Checked) mods |= 0x4;
+            if (_chkWin.Checked) mods |= 0x8;
+
+            bool ok = _hotkey.Register(mods, _capturedKey);
+            _settings.HotkeyModifiers = mods;
+            _settings.HotkeyKey = _capturedKey;
+            _settings.Save();
+            if (!ok) SetStatus("热键注册失败（可能已被其他程序占用）");
+        }
+
+        private void OnApplyHotkey(object sender, EventArgs e)
+        {
+            ApplyHotkey();
+            UpdateStatus();
+        }
+
+        // ---------- Startup ----------
+
+        private void OnStartupChanged(object sender, EventArgs e)
+        {
+            _settings.StartWithWindows = _chkStartup.Checked;
+            StartupManager.SetEnabled(_chkStartup.Checked);
+            _settings.Save();
+        }
+
+        // ---------- Status / tray ----------
+
+        private void SetStatus(string msg) { _lblStatus.Text = msg; }
+
+        private void UpdateStatus()
+        {
+            var def = DeviceManager.GetDefaultRenderDevice();
+            _lblStatus.Text = (def != null) ? ("当前默认输出: " + def.Name) : "未检测到默认输出设备";
+        }
+
+        private void UpdateTrayTooltip()
+        {
+            if (_tray == null) return;
+            var def = DeviceManager.GetDefaultRenderDevice();
+            _tray.Text = "Sidecar - " + (def != null ? def.Name : "无");
+        }
+
+        // ---------- Window lifecycle ----------
+
+        protected override void WndProc(ref Message m)
+        {
+            if (_hotkey != null && _hotkey.HandleMessage(m.Msg, m.WParam, m.LParam))
+                return;
+            base.WndProc(ref m);
+        }
+
+        protected override void OnFormClosing(FormClosingEventArgs e)
+        {
+            if (!_allowClose)
+            {
+                e.Cancel = true;
+                Hide();
+                return;
+            }
+            if (_hotkey != null) _hotkey.Unregister();
+            base.OnFormClosing(e);
+        }
+    }
+}

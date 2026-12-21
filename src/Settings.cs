@@ -1,0 +1,66 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Text;
+
+namespace Sidecar
+{
+    public class AppSettings
+    {
+        public List<string> SwitchDeviceIds = new List<string>();
+        public uint HotkeyModifiers = 0x1; // Alt
+        public uint HotkeyKey = 0x4C;      // 'L'
+        public bool StartWithWindows = false;
+
+        private static string Dir
+        {
+            get { return Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "Sidecar"); }
+        }
+
+        private static string SettingsFile
+        {
+            get { return Path.Combine(Dir, "settings.ini"); }
+        }
+
+        public static AppSettings Load()
+        {
+            var s = new AppSettings();
+            try
+            {
+                if (!File.Exists(SettingsFile)) return s;
+                foreach (var line in File.ReadAllLines(SettingsFile))
+                {
+                    string t = line.Trim();
+                    if (t.Length == 0 || t.StartsWith("#")) continue;
+                    int eq = t.IndexOf('=');
+                    if (eq < 0) continue;
+                    string k = t.Substring(0, eq).Trim();
+                    string v = t.Substring(eq + 1).Trim();
+
+                    if (k == "hotkey_mod") { uint m; if (uint.TryParse(v, out m)) s.HotkeyModifiers = m; }
+                    else if (k == "hotkey_key") { uint kk; if (uint.TryParse(v, out kk)) s.HotkeyKey = kk; }
+                    else if (k == "startup") { s.StartWithWindows = (v == "1"); }
+                    else if (k == "switch_ids") { s.SwitchDeviceIds = new List<string>(v.Split(new char[] { '|' }, StringSplitOptions.RemoveEmptyEntries)); }
+                }
+            }
+            catch { }
+            return s;
+        }
+
+        public void Save()
+        {
+            try
+            {
+                Directory.CreateDirectory(Dir);
+                var sb = new StringBuilder();
+                sb.AppendLine("# Sidecar settings");
+                sb.AppendLine("hotkey_mod=" + HotkeyModifiers);
+                sb.AppendLine("hotkey_key=" + HotkeyKey);
+                sb.AppendLine("startup=" + (StartWithWindows ? "1" : "0"));
+                sb.AppendLine("switch_ids=" + string.Join("|", SwitchDeviceIds.ToArray()));
+                File.WriteAllText(SettingsFile, sb.ToString());
+            }
+            catch { }
+        }
+    }
+}
