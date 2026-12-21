@@ -9,15 +9,20 @@ namespace Sidecar
     {
         private readonly AppSettings _settings;
         private HotkeyManager _hotkey;
+        private HotkeyManager _hotkeyMirror;
         private MirrorEngine _mirror;
         private List<AudioDevice> _devices = new List<AudioDevice>();
         private NotifyIcon _tray;
         private bool _allowClose;
         private uint _capturedKey;
+        private uint _capturedMirrorKey;
+        private bool _updatingList;
 
         private CheckedListBox _listDevices;
         private CheckBox _chkCtrl, _chkAlt, _chkShift, _chkWin;
         private TextBox _txtKey;
+        private CheckBox _chkMCtrl, _chkMAlt, _chkMShift, _chkMWin;
+        private TextBox _txtMKey;
         private CheckBox _chkStartup;
         private ComboBox _cmbMirrorTarget;
         private CheckBox _chkMirror;
@@ -28,6 +33,7 @@ namespace Sidecar
         {
             _settings = settings;
             _capturedKey = settings.HotkeyKey;
+            _capturedMirrorKey = settings.MirrorHotkeyKey;
 
             _mirror = new MirrorEngine();
             _mirror.Log += OnMirrorLog;
@@ -35,8 +41,12 @@ namespace Sidecar
             BuildUi();
             _hotkey = new HotkeyManager(Handle, 1);
             _hotkey.HotkeyPressed += OnSwitchHotkey;
+            _hotkeyMirror = new HotkeyManager(Handle, 2);
+            _hotkeyMirror.HotkeyPressed += OnMirrorHotkey;
             LoadHotkeyUi();
+            LoadMirrorHotkeyUi();
             ApplyHotkey();
+            ApplyMirrorHotkey();
             _chkStartup.Checked = _settings.StartWithWindows;
             RefreshDevices();
         }
@@ -63,8 +73,8 @@ namespace Sidecar
         private void BuildUi()
         {
             Text = "Sidecar";
-            ClientSize = new Size(460, 566);
-            MinimumSize = new Size(460, 566);
+            ClientSize = new Size(460, 646);
+            MinimumSize = new Size(460, 646);
             MaximizeBox = false;
             StartPosition = FormStartPosition.CenterScreen;
 
@@ -75,14 +85,15 @@ namespace Sidecar
 
             _listDevices = new CheckedListBox();
             _listDevices.Location = new Point(12, 32);
-            _listDevices.Size = new Size(436, 150);
+            _listDevices.Size = new Size(436, 140);
             _listDevices.IntegralHeight = false;
             _listDevices.CheckOnClick = true;
             _listDevices.Anchor = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right;
+            _listDevices.ItemCheck += OnDeviceItemCheck;
 
             var gbHotkey = new GroupBox();
             gbHotkey.Text = "切换热键";
-            gbHotkey.Location = new Point(12, 190);
+            gbHotkey.Location = new Point(12, 178);
             gbHotkey.Size = new Size(436, 96);
             gbHotkey.Anchor = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right;
 
@@ -100,9 +111,29 @@ namespace Sidecar
 
             gbHotkey.Controls.AddRange(new Control[] { _chkCtrl, _chkAlt, _chkShift, _chkWin, lblKey, _txtKey, btnApplyHotkey });
 
+            var gbMirrorHotkey = new GroupBox();
+            gbMirrorHotkey.Text = "镜像热键（开关声音镜像）";
+            gbMirrorHotkey.Location = new Point(12, 282);
+            gbMirrorHotkey.Size = new Size(436, 96);
+            gbMirrorHotkey.Anchor = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right;
+
+            _chkMCtrl = new CheckBox(); _chkMCtrl.Text = "Ctrl"; _chkMCtrl.Location = new Point(12, 32); _chkMCtrl.AutoSize = true;
+            _chkMAlt = new CheckBox(); _chkMAlt.Text = "Alt"; _chkMAlt.Location = new Point(72, 32); _chkMAlt.AutoSize = true;
+            _chkMShift = new CheckBox(); _chkMShift.Text = "Shift"; _chkMShift.Location = new Point(120, 32); _chkMShift.AutoSize = true;
+            _chkMWin = new CheckBox(); _chkMWin.Text = "Win"; _chkMWin.Location = new Point(182, 32); _chkMWin.AutoSize = true;
+
+            var lblMKey = new Label(); lblMKey.Text = "按键:"; lblMKey.Location = new Point(244, 35); lblMKey.AutoSize = true;
+            _txtMKey = new TextBox(); _txtMKey.Location = new Point(284, 32); _txtMKey.Size = new Size(76, 23); _txtMKey.ReadOnly = true;
+            _txtMKey.KeyDown += OnMirrorKeyCapture;
+
+            var btnApplyMirrorHotkey = new Button(); btnApplyMirrorHotkey.Text = "应用"; btnApplyMirrorHotkey.Location = new Point(366, 31); btnApplyMirrorHotkey.Size = new Size(58, 25);
+            btnApplyMirrorHotkey.Click += OnApplyMirrorHotkey;
+
+            gbMirrorHotkey.Controls.AddRange(new Control[] { _chkMCtrl, _chkMAlt, _chkMShift, _chkMWin, lblMKey, _txtMKey, btnApplyMirrorHotkey });
+
             var gbMirror = new GroupBox();
             gbMirror.Text = "声音镜像（让旁边的人听到）";
-            gbMirror.Location = new Point(12, 294);
+            gbMirror.Location = new Point(12, 386);
             gbMirror.Size = new Size(436, 118);
             gbMirror.Anchor = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right;
 
@@ -116,57 +147,80 @@ namespace Sidecar
 
             _chkStartup = new CheckBox();
             _chkStartup.Text = "开机自动启动";
-            _chkStartup.Location = new Point(12, 420);
+            _chkStartup.Location = new Point(12, 512);
             _chkStartup.AutoSize = true;
             _chkStartup.CheckedChanged += OnStartupChanged;
 
-            var btnSwitch = new Button(); btnSwitch.Text = "立即切换"; btnSwitch.Location = new Point(12, 452); btnSwitch.Size = new Size(96, 30);
+            var btnSwitch = new Button(); btnSwitch.Text = "立即切换"; btnSwitch.Location = new Point(12, 544); btnSwitch.Size = new Size(96, 30);
             btnSwitch.Click += delegate { CycleDevice(); };
-            var btnRefresh = new Button(); btnRefresh.Text = "刷新设备"; btnRefresh.Location = new Point(114, 452); btnRefresh.Size = new Size(96, 30);
+            var btnRefresh = new Button(); btnRefresh.Text = "刷新设备"; btnRefresh.Location = new Point(114, 544); btnRefresh.Size = new Size(96, 30);
             btnRefresh.Click += delegate { RefreshDevices(); };
-            var btnExit = new Button(); btnExit.Text = "退出"; btnExit.Location = new Point(352, 452); btnExit.Size = new Size(96, 30);
+            var btnExit = new Button(); btnExit.Text = "退出"; btnExit.Location = new Point(352, 544); btnExit.Size = new Size(96, 30);
             btnExit.Click += delegate { ExitApp(); };
 
             _lblStatus = new Label();
-            _lblStatus.Location = new Point(12, 492);
+            _lblStatus.Location = new Point(12, 584);
             _lblStatus.Size = new Size(436, 56);
             _lblStatus.Anchor = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right;
 
-            Controls.AddRange(new Control[] { lblDevices, _listDevices, gbHotkey, gbMirror, _chkStartup, btnSwitch, btnRefresh, btnExit, _lblStatus });
+            Controls.AddRange(new Control[] { lblDevices, _listDevices, gbHotkey, gbMirrorHotkey, gbMirror, _chkStartup, btnSwitch, btnRefresh, btnExit, _lblStatus });
         }
 
         // ---------- Device switching ----------
 
         private void RefreshDevices()
         {
-            _devices = DeviceManager.GetRenderDevices();
-            string defId = null;
-            var def = DeviceManager.GetDefaultRenderDevice();
-            if (def != null) defId = def.Id;
-
-            string selTargetId = null;
-            var sel = _cmbMirrorTarget.SelectedItem as AudioDevice;
-            if (sel != null) selTargetId = sel.Id;
-
-            _listDevices.Items.Clear();
-            foreach (var d in _devices)
+            _updatingList = true;
+            try
             {
-                string label = d.Name;
-                if (defId != null && d.Id == defId) label = d.Name + "  (当前默认)";
-                _listDevices.Items.Add(label, _settings.SwitchDeviceIds.Contains(d.Id));
-            }
+                _devices = DeviceManager.GetRenderDevices();
+                string defId = null;
+                var def = DeviceManager.GetDefaultRenderDevice();
+                if (def != null) defId = def.Id;
 
-            _cmbMirrorTarget.Items.Clear();
-            int selIndex = -1;
-            for (int i = 0; i < _devices.Count; i++)
+                string selTargetId = null;
+                var sel = _cmbMirrorTarget.SelectedItem as AudioDevice;
+                if (sel != null) selTargetId = sel.Id;
+
+                _listDevices.Items.Clear();
+                foreach (var d in _devices)
+                {
+                    string label = d.Name;
+                    if (defId != null && d.Id == defId) label = d.Name + "  (当前默认)";
+                    _listDevices.Items.Add(label, _settings.SwitchDeviceIds.Contains(d.Id));
+                }
+
+                _cmbMirrorTarget.Items.Clear();
+                int selIndex = -1;
+                for (int i = 0; i < _devices.Count; i++)
+                {
+                    _cmbMirrorTarget.Items.Add(_devices[i]);
+                    if (selTargetId != null && _devices[i].Id == selTargetId) selIndex = i;
+                }
+                if (selIndex >= 0) _cmbMirrorTarget.SelectedIndex = selIndex;
+                else if (_cmbMirrorTarget.Items.Count > 0) _cmbMirrorTarget.SelectedIndex = 0;
+            }
+            finally
             {
-                _cmbMirrorTarget.Items.Add(_devices[i]);
-                if (selTargetId != null && _devices[i].Id == selTargetId) selIndex = i;
+                _updatingList = false;
             }
-            if (selIndex >= 0) _cmbMirrorTarget.SelectedIndex = selIndex;
-            else if (_cmbMirrorTarget.Items.Count > 0) _cmbMirrorTarget.SelectedIndex = 0;
-
             UpdateStatus();
+        }
+
+        private void OnDeviceItemCheck(object sender, ItemCheckEventArgs e)
+        {
+            if (_updatingList) return;
+            if (e.Index < 0 || e.Index >= _devices.Count) return;
+            string id = _devices[e.Index].Id;
+            if (e.NewValue == CheckState.Checked)
+            {
+                if (!_settings.SwitchDeviceIds.Contains(id)) _settings.SwitchDeviceIds.Add(id);
+            }
+            else
+            {
+                _settings.SwitchDeviceIds.Remove(id);
+            }
+            _settings.Save();
         }
 
         private List<string> GetCheckedIds()
@@ -217,48 +271,93 @@ namespace Sidecar
             return id;
         }
 
-        // ---------- Hotkey ----------
+        // ---------- Hotkeys ----------
 
         private void OnSwitchHotkey() { CycleDevice(); }
 
+        private void OnMirrorHotkey() { _chkMirror.Checked = !_chkMirror.Checked; }
+
+        private static uint ReadModifiers(CheckBox ctrl, CheckBox alt, CheckBox shift, CheckBox win)
+        {
+            uint m = 0;
+            if (ctrl.Checked) m |= 0x2;
+            if (alt.Checked) m |= 0x1;
+            if (shift.Checked) m |= 0x4;
+            if (win.Checked) m |= 0x8;
+            return m;
+        }
+
+        private static void WriteModifiers(uint mods, CheckBox ctrl, CheckBox alt, CheckBox shift, CheckBox win)
+        {
+            ctrl.Checked = (mods & 0x2) != 0;
+            alt.Checked = (mods & 0x1) != 0;
+            shift.Checked = (mods & 0x4) != 0;
+            win.Checked = (mods & 0x8) != 0;
+        }
+
+        private bool IsModifierKey(Keys k)
+        {
+            return k == Keys.None || k == Keys.ControlKey || k == Keys.Menu ||
+                   k == Keys.ShiftKey || k == Keys.LWin || k == Keys.RWin;
+        }
+
         private void OnKeyCapture(object sender, KeyEventArgs e)
         {
-            if (e.KeyCode == Keys.None || e.KeyCode == Keys.ControlKey || e.KeyCode == Keys.Menu ||
-                e.KeyCode == Keys.ShiftKey || e.KeyCode == Keys.LWin || e.KeyCode == Keys.RWin)
-                return;
+            if (IsModifierKey(e.KeyCode)) return;
             _capturedKey = (uint)e.KeyCode;
             _txtKey.Text = ((Keys)_capturedKey).ToString();
             e.SuppressKeyPress = true;
         }
 
+        private void OnMirrorKeyCapture(object sender, KeyEventArgs e)
+        {
+            if (IsModifierKey(e.KeyCode)) return;
+            _capturedMirrorKey = (uint)e.KeyCode;
+            _txtMKey.Text = ((Keys)_capturedMirrorKey).ToString();
+            e.SuppressKeyPress = true;
+        }
+
         private void LoadHotkeyUi()
         {
-            uint mods = _settings.HotkeyModifiers;
-            _chkCtrl.Checked = (mods & 0x2) != 0;
-            _chkAlt.Checked = (mods & 0x1) != 0;
-            _chkShift.Checked = (mods & 0x4) != 0;
-            _chkWin.Checked = (mods & 0x8) != 0;
+            WriteModifiers(_settings.HotkeyModifiers, _chkCtrl, _chkAlt, _chkShift, _chkWin);
             _txtKey.Text = ((Keys)_settings.HotkeyKey).ToString();
+        }
+
+        private void LoadMirrorHotkeyUi()
+        {
+            WriteModifiers(_settings.MirrorHotkeyModifiers, _chkMCtrl, _chkMAlt, _chkMShift, _chkMWin);
+            _txtMKey.Text = ((Keys)_settings.MirrorHotkeyKey).ToString();
         }
 
         private void ApplyHotkey()
         {
-            uint mods = 0;
-            if (_chkCtrl.Checked) mods |= 0x2;
-            if (_chkAlt.Checked) mods |= 0x1;
-            if (_chkShift.Checked) mods |= 0x4;
-            if (_chkWin.Checked) mods |= 0x8;
-
+            uint mods = ReadModifiers(_chkCtrl, _chkAlt, _chkShift, _chkWin);
             bool ok = _hotkey.Register(mods, _capturedKey);
             _settings.HotkeyModifiers = mods;
             _settings.HotkeyKey = _capturedKey;
             _settings.Save();
-            if (!ok) SetStatus("热键注册失败（可能已被其他程序占用）");
+            if (!ok) SetStatus("切换热键注册失败（可能已被占用）");
+        }
+
+        private void ApplyMirrorHotkey()
+        {
+            uint mods = ReadModifiers(_chkMCtrl, _chkMAlt, _chkMShift, _chkMWin);
+            bool ok = _hotkeyMirror.Register(mods, _capturedMirrorKey);
+            _settings.MirrorHotkeyModifiers = mods;
+            _settings.MirrorHotkeyKey = _capturedMirrorKey;
+            _settings.Save();
+            if (!ok) SetStatus("镜像热键注册失败（可能已被占用）");
         }
 
         private void OnApplyHotkey(object sender, EventArgs e)
         {
             ApplyHotkey();
+            UpdateStatus();
+        }
+
+        private void OnApplyMirrorHotkey(object sender, EventArgs e)
+        {
+            ApplyMirrorHotkey();
             UpdateStatus();
         }
 
@@ -327,8 +426,8 @@ namespace Sidecar
 
         protected override void WndProc(ref Message m)
         {
-            if (_hotkey != null && _hotkey.HandleMessage(m.Msg, m.WParam, m.LParam))
-                return;
+            if (_hotkey != null && _hotkey.HandleMessage(m.Msg, m.WParam, m.LParam)) return;
+            if (_hotkeyMirror != null && _hotkeyMirror.HandleMessage(m.Msg, m.WParam, m.LParam)) return;
             base.WndProc(ref m);
         }
 
@@ -341,6 +440,7 @@ namespace Sidecar
                 return;
             }
             if (_hotkey != null) _hotkey.Unregister();
+            if (_hotkeyMirror != null) _hotkeyMirror.Unregister();
             if (_mirror != null) _mirror.Stop();
             base.OnFormClosing(e);
         }

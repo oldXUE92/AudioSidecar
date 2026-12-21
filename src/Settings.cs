@@ -8,8 +8,10 @@ namespace Sidecar
     public class AppSettings
     {
         public List<string> SwitchDeviceIds = new List<string>();
-        public uint HotkeyModifiers = 0x1; // Alt
-        public uint HotkeyKey = 0x4C;      // 'L'
+        public uint HotkeyModifiers = 0x1;       // Alt
+        public uint HotkeyKey = 0x4C;            // 'L'
+        public uint MirrorHotkeyModifiers = 0x1; // Alt
+        public uint MirrorHotkeyKey = 0x4D;      // 'M'
         public bool StartWithWindows = false;
 
         private static string Dir
@@ -39,6 +41,8 @@ namespace Sidecar
 
                     if (k == "hotkey_mod") { uint m; if (uint.TryParse(v, out m)) s.HotkeyModifiers = m; }
                     else if (k == "hotkey_key") { uint kk; if (uint.TryParse(v, out kk)) s.HotkeyKey = kk; }
+                    else if (k == "mirror_hotkey_mod") { uint m; if (uint.TryParse(v, out m)) s.MirrorHotkeyModifiers = m; }
+                    else if (k == "mirror_hotkey_key") { uint kk; if (uint.TryParse(v, out kk)) s.MirrorHotkeyKey = kk; }
                     else if (k == "startup") { s.StartWithWindows = (v == "1"); }
                     else if (k == "switch_ids") { s.SwitchDeviceIds = new List<string>(v.Split(new char[] { '|' }, StringSplitOptions.RemoveEmptyEntries)); }
                 }
@@ -56,6 +60,8 @@ namespace Sidecar
                 sb.AppendLine("# Sidecar settings");
                 sb.AppendLine("hotkey_mod=" + HotkeyModifiers);
                 sb.AppendLine("hotkey_key=" + HotkeyKey);
+                sb.AppendLine("mirror_hotkey_mod=" + MirrorHotkeyModifiers);
+                sb.AppendLine("mirror_hotkey_key=" + MirrorHotkeyKey);
                 sb.AppendLine("startup=" + (StartWithWindows ? "1" : "0"));
                 sb.AppendLine("switch_ids=" + string.Join("|", SwitchDeviceIds.ToArray()));
                 File.WriteAllText(SettingsFile, sb.ToString());
