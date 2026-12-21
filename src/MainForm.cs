@@ -158,9 +158,9 @@ namespace Sidecar
             _trackVolume.ValueChanged += OnVolumeChanged;
             _lblVolumeValue = new Label(); _lblVolumeValue.Location = new Point(286, 134); _lblVolumeValue.AutoSize = true; _lblVolumeValue.Text = "100%";
 
-            var lblLatency = new Label(); lblLatency.Text = "缓冲:"; lblLatency.Location = new Point(12, 174); lblLatency.AutoSize = true;
+            var lblLatency = new Label(); lblLatency.Text = "镜像声音延迟:"; lblLatency.Location = new Point(12, 174); lblLatency.AutoSize = true;
             _cmbLatency = new ComboBox(); _cmbLatency.Location = new Point(58, 170); _cmbLatency.Size = new Size(120, 23); _cmbLatency.DropDownStyle = ComboBoxStyle.DropDownList;
-            _cmbLatency.Items.AddRange(new object[] { "低 (20ms)", "中 (50ms)", "高 (120ms)" });
+            _cmbLatency.Items.AddRange(new object[] { "最快 20ms", "平衡 50ms", "最稳 120ms" });
             _cmbLatency.SelectedIndexChanged += OnLatencyChanged;
 
             _chkMirror = new CheckBox(); _chkMirror.Text = "启用镜像"; _chkMirror.Location = new Point(200, 172); _chkMirror.AutoSize = true;
