@@ -20,6 +20,8 @@ namespace Sidecar
         private Timer _defaultPollTimer;
         private string _lastDefaultId;
         private string _mirrorSourceId;
+        private bool _updatingStartup;
+        private bool _trayHintShown;
 
         private CheckedListBox _listDevices;
         private CheckBox _chkCtrl, _chkAlt, _chkShift, _chkWin;
@@ -47,6 +49,7 @@ namespace Sidecar
             _mirror.Log += OnMirrorLog;
 
             BuildUi();
+            Resize += OnFormResize;
             _hotkey = new HotkeyManager(Handle, 1);
             _hotkey.HotkeyPressed += OnSwitchHotkey;
             _hotkeyMirror = new HotkeyManager(Handle, 2);
@@ -55,7 +58,9 @@ namespace Sidecar
             LoadMirrorHotkeyUi();
             ApplyHotkey();
             ApplyMirrorHotkey();
+            _updatingStartup = true;
             _chkStartup.Checked = _settings.StartWithWindows;
+            _updatingStartup = false;
 
             _trackVolume.Value = _settings.MirrorVolume;
             _lblVolumeValue.Text = _settings.MirrorVolume + "%";
@@ -76,8 +81,8 @@ namespace Sidecar
 
         public void ShowWindow()
         {
-            Show();
             WindowState = FormWindowState.Normal;
+            Show();
             Activate();
         }
 
@@ -169,6 +174,7 @@ namespace Sidecar
             _trackVolume = new TrackBar(); _trackVolume.Location = new Point(58, 128); _trackVolume.Size = new Size(220, 45);
             _trackVolume.Minimum = 0; _trackVolume.Maximum = 100; _trackVolume.TickFrequency = 10; _trackVolume.SmallChange = 5; _trackVolume.LargeChange = 10;
             _trackVolume.ValueChanged += OnVolumeChanged;
+            _trackVolume.MouseDown += OnTrackMouseDown;
             _lblVolumeValue = new Label(); _lblVolumeValue.Location = new Point(286, 134); _lblVolumeValue.AutoSize = true; _lblVolumeValue.Text = "100%";
 
             var lblLatency = new Label(); lblLatency.Text = "延迟:"; lblLatency.Location = new Point(12, 174); lblLatency.AutoSize = true;
@@ -405,6 +411,7 @@ namespace Sidecar
             _lblVolumeValue.Text = _trackVolume.Value + "%";
             _settings.MirrorVolume = _trackVolume.Value;
             _settings.Save();
+            if (_mirror != null) _mirror.SetVolume(_trackVolume.Value / 100f);
         }
 
         private void OnLatencyChanged(object sender, EventArgs e)
@@ -505,9 +512,31 @@ namespace Sidecar
 
         private void OnStartupChanged(object sender, EventArgs e)
         {
-            _settings.StartWithWindows = _chkStartup.Checked;
-            StartupManager.SetEnabled(_chkStartup.Checked);
-            _settings.Save();
+            if (_updatingStartup) return;
+            _updatingStartup = true;
+            try
+            {
+                bool enabled = _chkStartup.Checked;
+                bool ok = StartupManager.SetEnabled(enabled);
+                if (ok)
+                {
+                    _settings.StartWithWindows = enabled;
+                }
+                else
+                {
+                    _chkStartup.Checked = !enabled;
+                    _settings.StartWithWindows = !enabled;
+                    MessageBox.Show(
+                        "开机自启设置失败：Windows 安全策略或杀毒软件阻止了修改（与软件是否签名无关）。\n\n" +
+                        "你可以尝试：\n1. 在杀毒/安全软件中放行本程序；\n2. 或手动把 Sidecar 的快捷方式放入「启动」文件夹（Win+R 输入 shell:startup）。",
+                        "Sidecar", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                }
+                _settings.Save();
+            }
+            finally
+            {
+                _updatingStartup = false;
+            }
         }
 
         // ---------- Status / tray ----------
@@ -527,6 +556,34 @@ namespace Sidecar
             _tray.Text = "Sidecar - " + (def != null ? def.Name : "无");
         }
 
+        private void OnTrackMouseDown(object sender, MouseEventArgs e)
+        {
+            if (e.Button != MouseButtons.Left) return;
+            var tb = (TrackBar)sender;
+            double usable = tb.Width - 20.0;
+            if (usable <= 0) return;
+            double ratio = (e.X - 10.0) / usable;
+            if (ratio < 0) ratio = 0;
+            if (ratio > 1) ratio = 1;
+            tb.Value = tb.Minimum + (int)Math.Round(ratio * (tb.Maximum - tb.Minimum));
+        }
+
+        private void OnFormResize(object sender, EventArgs e)
+        {
+            if (WindowState == FormWindowState.Minimized)
+                HideToTray();
+        }
+
+        private void HideToTray()
+        {
+            Hide();
+            if (_tray != null && !_trayHintShown)
+            {
+                _trayHintShown = true;
+                _tray.ShowBalloonTip(3000, "Sidecar", "已最小化到托盘。若图标收在“^”里，可把它拖到任务栏常驻。", ToolTipIcon.Info);
+            }
+        }
+
         // ---------- Window lifecycle ----------
 
         protected override void WndProc(ref Message m)
@@ -541,7 +598,7 @@ namespace Sidecar
             if (!_allowClose)
             {
                 e.Cancel = true;
-                Hide();
+                HideToTray();
                 return;
             }
             if (_defaultPollTimer != null) _defaultPollTimer.Stop();

@@ -18,7 +18,7 @@ namespace Sidecar
         public class TargetSpec
         {
             public string DeviceId;
-            public float Volume = 1f; // 0..1
+            public volatile float Volume = 1f; // 0..1
         }
 
         private class Target
@@ -87,6 +87,14 @@ namespace Sidecar
             }
             Emit("镜像已启动");
             return true;
+        }
+
+        public void SetVolume(float vol)
+        {
+            lock (_targetsLock)
+            {
+                foreach (var t in _targets) t.Spec.Volume = vol;
+            }
         }
 
         public void Stop()

@@ -8,15 +8,23 @@ namespace Sidecar
         private const string RunKey = @"Software\Microsoft\Windows\CurrentVersion\Run";
         private const string ValueName = "Sidecar";
 
-        public static void SetEnabled(bool enabled)
+        public static bool SetEnabled(bool enabled)
         {
-            using (var key = Registry.CurrentUser.OpenSubKey(RunKey, true))
+            try
             {
-                if (key == null) return;
-                if (enabled)
-                    key.SetValue(ValueName, "\"" + Application.ExecutablePath + "\"");
-                else
-                    key.DeleteValue(ValueName, false);
+                using (var key = Registry.CurrentUser.OpenSubKey(RunKey, true))
+                {
+                    if (key == null) return false;
+                    if (enabled)
+                        key.SetValue(ValueName, "\"" + Application.ExecutablePath + "\"");
+                    else
+                        key.DeleteValue(ValueName, false);
+                }
+                return true;
+            }
+            catch
+            {
+                return false;
             }
         }
 
