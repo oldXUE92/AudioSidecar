@@ -53,7 +53,7 @@ namespace Sidecar
         public bool Start(List<TargetSpec> specs, int latencyMs)
         {
             if (_running) return true;
-            if (specs == null || specs.Count == 0) { Emit("未选择镜像目标设备"); return false; }
+            if (specs == null || specs.Count == 0) { Emit(Loc.T("mirror_no_target_sel")); return false; }
 
             _latencyMs = latencyMs > 0 ? latencyMs : 50;
             _running = true;
@@ -72,7 +72,7 @@ namespace Sidecar
             if (!_captureReady.WaitOne(4000) || !_captureOk)
             {
                 _running = false;
-                Emit("镜像启动失败（采集初始化失败）");
+                Emit(Loc.T("mirror_start_failed"));
                 return false;
             }
 
@@ -85,7 +85,7 @@ namespace Sidecar
                     target.Thread.Start();
                 }
             }
-            Emit("镜像已启动");
+            Emit(Loc.T("mirror_started"));
             return true;
         }
 
@@ -108,7 +108,7 @@ namespace Sidecar
             lock (_targetsLock) { foreach (var t in _targets) if (t.Thread != null && t.Thread.IsAlive) t.Thread.Join(2000); }
 
             Cleanup();
-            if (wasRunning) Emit("镜像已停止");
+            if (wasRunning) Emit(Loc.T("mirror_stopped"));
         }
 
         public void Dispose()
@@ -130,31 +130,31 @@ namespace Sidecar
                 var enumerator = (IMMDeviceEnumerator)new MMDeviceEnumeratorComObject();
                 IMMDevice dev;
                 int hr = enumerator.GetDefaultAudioEndpoint(EDataFlow.eRender, ERole.eConsole, out dev);
-                if (hr != 0 || dev == null) { Emit("镜像：无法获取默认输出设备 0x" + hr.ToString("X8")); _captureReady.Set(); return; }
+                if (hr != 0 || dev == null) { Emit(Loc.T("mirror_no_default") + " 0x" + hr.ToString("X8")); _captureReady.Set(); return; }
 
                 object o;
                 Guid iid = WasapiGuid.IID_IAudioClient;
                 hr = dev.Activate(ref iid, CLSCTX_ALL, IntPtr.Zero, out o);
-                if (hr != 0 || o == null) { Emit("镜像：激活采集客户端失败 0x" + hr.ToString("X8")); _captureReady.Set(); return; }
+                if (hr != 0 || o == null) { Emit(Loc.T("mirror_act_cap_fail") + " 0x" + hr.ToString("X8")); _captureReady.Set(); return; }
                 _captureClient = (IAudioClient)o;
 
                 IntPtr pFmt;
                 hr = _captureClient.GetMixFormat(out pFmt);
-                if (hr != 0) { Emit("镜像：获取源格式失败 0x" + hr.ToString("X8")); _captureReady.Set(); return; }
+                if (hr != 0) { Emit(Loc.T("mirror_src_fmt_fail") + " 0x" + hr.ToString("X8")); _captureReady.Set(); return; }
                 _srcFmt = WaveFormat.FromPointer(pFmt);
 
                 Guid sessionGuid = Guid.Empty;
                 int flags = StreamFlags.Loopback | StreamFlags.EventCallback;
                 hr = _captureClient.Initialize((int)AUDCLNT_SHAREMODE.SHARED, flags, 0, 0, pFmt, ref sessionGuid);
                 Marshal.FreeCoTaskMem(pFmt);
-                if (hr != 0) { Emit("镜像：采集初始化失败 0x" + hr.ToString("X8")); _captureReady.Set(); return; }
+                if (hr != 0) { Emit(Loc.T("mirror_cap_init_fail") + " 0x" + hr.ToString("X8")); _captureReady.Set(); return; }
 
                 _captureClient.SetEventHandle(_capEvent.SafeWaitHandle.DangerousGetHandle());
 
                 object svc;
                 Guid riid = WasapiGuid.IID_IAudioCaptureClient;
                 hr = _captureClient.GetService(ref riid, out svc);
-                if (hr != 0 || svc == null) { Emit("镜像：获取采集服务失败 0x" + hr.ToString("X8")); _captureReady.Set(); return; }
+                if (hr != 0 || svc == null) { Emit(Loc.T("mirror_cap_svc_fail") + " 0x" + hr.ToString("X8")); _captureReady.Set(); return; }
                 _captureService = (IAudioCaptureClient)svc;
 
                 _captureClient.Start();
@@ -172,7 +172,7 @@ namespace Sidecar
                     ReadPackets();
                 }
             }
-            catch (Exception ex) { Emit("镜像采集错误: " + ex.Message); _captureReady.Set(); }
+            catch (Exception ex) { Emit(Loc.T("mirror_cap_err") + ": " + ex.Message); _captureReady.Set(); }
             finally { CleanupCapture(); }
         }
 
@@ -224,7 +224,7 @@ namespace Sidecar
             {
                 bool ok = false;
                 try { ok = InitTarget(t); }
-                catch (Exception ex) { Emit("镜像目标初始化错误: " + ex.Message); }
+                catch (Exception ex) { Emit(Loc.T("mirror_tgt_init_err") + ": " + ex.Message); }
 
                 if (ok)
                 {
@@ -233,7 +233,7 @@ namespace Sidecar
                         if (!t.Event.WaitOne(100)) continue;
                         bool wrote;
                         try { wrote = TargetRender(t); }
-                        catch (Exception ex) { Emit("镜像渲染错误: " + ex.Message); wrote = false; }
+                        catch (Exception ex) { Emit(Loc.T("mirror_ren_err") + ": " + ex.Message); wrote = false; }
                         if (!wrote) break;
                     }
                 }
@@ -249,38 +249,38 @@ namespace Sidecar
             var enumerator = (IMMDeviceEnumerator)new MMDeviceEnumeratorComObject();
             IMMDevice dev;
             int hr = enumerator.GetDevice(t.Spec.DeviceId, out dev);
-            if (hr != 0 || dev == null) { Emit("镜像：找不到目标设备"); return false; }
+            if (hr != 0 || dev == null) { Emit(Loc.T("mirror_no_target")); return false; }
 
             object o;
             Guid iid = WasapiGuid.IID_IAudioClient;
             hr = dev.Activate(ref iid, CLSCTX_ALL, IntPtr.Zero, out o);
-            if (hr != 0 || o == null) { Emit("镜像：激活渲染客户端失败 0x" + hr.ToString("X8")); return false; }
+            if (hr != 0 || o == null) { Emit(Loc.T("mirror_act_ren_fail") + " 0x" + hr.ToString("X8")); return false; }
             t.Client = (IAudioClient)o;
 
             IntPtr pFmt;
             hr = t.Client.GetMixFormat(out pFmt);
-            if (hr != 0) { Emit("镜像：获取目标格式失败 0x" + hr.ToString("X8")); return false; }
+            if (hr != 0) { Emit(Loc.T("mirror_dst_fmt_fail") + " 0x" + hr.ToString("X8")); return false; }
             t.Format = WaveFormat.FromPointer(pFmt);
 
             Guid sessionGuid = Guid.Empty;
             long bufDur = _latencyMs * 10000L;
             hr = t.Client.Initialize((int)AUDCLNT_SHAREMODE.SHARED, StreamFlags.EventCallback, bufDur, 0, pFmt, ref sessionGuid);
             Marshal.FreeCoTaskMem(pFmt);
-            if (hr != 0) { Emit("镜像：渲染初始化失败 0x" + hr.ToString("X8")); return false; }
+            if (hr != 0) { Emit(Loc.T("mirror_ren_init_fail") + " 0x" + hr.ToString("X8")); return false; }
 
             t.Client.SetEventHandle(t.Event.SafeWaitHandle.DangerousGetHandle());
 
             hr = t.Client.GetBufferSize(out t.BufferFrames);
-            if (hr != 0 || t.BufferFrames == 0) { Emit("镜像：获取渲染缓冲大小失败 0x" + hr.ToString("X8")); return false; }
+            if (hr != 0 || t.BufferFrames == 0) { Emit(Loc.T("mirror_buf_fail") + " 0x" + hr.ToString("X8")); return false; }
 
             object svc;
             Guid riid = WasapiGuid.IID_IAudioRenderClient;
             hr = t.Client.GetService(ref riid, out svc);
-            if (hr != 0 || svc == null) { Emit("镜像：获取渲染服务失败 0x" + hr.ToString("X8")); return false; }
+            if (hr != 0 || svc == null) { Emit(Loc.T("mirror_ren_svc_fail") + " 0x" + hr.ToString("X8")); return false; }
             t.Render = (IAudioRenderClient)svc;
 
             hr = t.Client.Start();
-            if (hr != 0) { Emit("镜像：渲染启动失败 0x" + hr.ToString("X8")); return false; }
+            if (hr != 0) { Emit(Loc.T("mirror_ren_start_fail") + " 0x" + hr.ToString("X8")); return false; }
             return true;
         }
 

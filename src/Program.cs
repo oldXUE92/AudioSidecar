@@ -28,6 +28,7 @@ namespace Sidecar
         public TrayAppContext()
         {
             var settings = AppSettings.Load();
+            Loc.English = (settings.Language == "en");
             _form = new MainForm(settings);
 
             _tray = new NotifyIcon();
@@ -38,6 +39,7 @@ namespace Sidecar
             _tray.DoubleClick += delegate { _form.ShowWindow(); };
 
             _form.SetTray(_tray);
+            _form.LanguageChanged += delegate { _tray.ContextMenuStrip = BuildMenu(); };
             _form.FormClosed += delegate
             {
                 _tray.Visible = false;
@@ -66,11 +68,11 @@ namespace Sidecar
         private ContextMenuStrip BuildMenu()
         {
             var menu = new ContextMenuStrip();
-            menu.Items.Add("打开设置", null, delegate { _form.ShowWindow(); });
-            menu.Items.Add("立即切换", null, delegate { _form.SwitchNow(); });
-            menu.Items.Add("开关镜像", null, delegate { _form.ToggleMirror(); });
+            menu.Items.Add(Loc.T("open_settings"), null, delegate { _form.ShowWindow(); });
+            menu.Items.Add(Loc.T("switch_now"), null, delegate { _form.SwitchNow(); });
+            menu.Items.Add(Loc.T("toggle_mirror"), null, delegate { _form.ToggleMirror(); });
             menu.Items.Add("-");
-            menu.Items.Add("退出", null, delegate { _form.ExitApp(); });
+            menu.Items.Add(Loc.T("exit"), null, delegate { _form.ExitApp(); });
             return menu;
         }
     }

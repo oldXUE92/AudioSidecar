@@ -16,6 +16,7 @@ namespace Sidecar
         public int MirrorVolume = 100;           // 0..100
         public int MirrorLatency = 1;            // 0=低 1=中 2=高
         public bool StartWithWindows = false;
+        public string Language = "zh";            // "zh" or "en"
 
         // 便携式：设置存在 exe 同目录（避免 %APPDATA% 被安全软件拦截写入）。
         private static string Dir
@@ -51,6 +52,7 @@ namespace Sidecar
                     else if (k == "mirror_volume") { int vol; if (int.TryParse(v, out vol)) s.MirrorVolume = vol; }
                     else if (k == "mirror_latency") { int l; if (int.TryParse(v, out l)) s.MirrorLatency = l; }
                     else if (k == "startup") { s.StartWithWindows = (v == "1"); }
+                    else if (k == "language") { s.Language = (v == "en" ? "en" : "zh"); }
                     else if (k == "switch_ids") { s.SwitchDeviceIds = new List<string>(v.Split(new char[] { '|' }, StringSplitOptions.RemoveEmptyEntries)); }
                 }
             }
@@ -72,6 +74,7 @@ namespace Sidecar
                 sb.AppendLine("mirror_volume=" + MirrorVolume);
                 sb.AppendLine("mirror_latency=" + MirrorLatency);
                 sb.AppendLine("startup=" + (StartWithWindows ? "1" : "0"));
+                sb.AppendLine("language=" + (Language == "en" ? "en" : "zh"));
                 sb.AppendLine("switch_ids=" + string.Join("|", SwitchDeviceIds.ToArray()));
                 File.WriteAllText(SettingsFile, sb.ToString());
             }

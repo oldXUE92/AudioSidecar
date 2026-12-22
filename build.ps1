@@ -33,7 +33,8 @@ $verifyMirrorSrc = @(
     (Join-Path $root 'src\DeviceManager.cs'),
     (Join-Path $root 'src\Wasapi.cs'),
     (Join-Path $root 'src\SampleConverter.cs'),
-    (Join-Path $root 'src\MirrorEngine.cs')
+    (Join-Path $root 'src\MirrorEngine.cs'),
+    (Join-Path $root 'src\Loc.cs')
 )
 & $csc /nologo /target:exe /platform:anycpu "/out:$outDir\verify_mirror.exe" @refs @verifyMirrorSrc
 if ($LASTEXITCODE -ne 0) { throw "build failed (verify_mirror)" }
