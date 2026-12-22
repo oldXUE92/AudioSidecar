@@ -1,0 +1,49 @@
+name: Build and Release
+
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Build
+        shell: pwsh
+        run: powershell -NoProfile -ExecutionPolicy Bypass -File .\build.ps1
+
+      - name: Package zip
+        shell: pwsh
+        run: Compress-Archive -Path "dist\Sidecar.exe" -DestinationPath "Sidecar-${{ github.ref_name }}.zip"
+
+      # ---- 代码签名（可选，需要购买代码签名证书）----
+      # 拿到证书（PFX）后，把它和密码存为 GitHub Secrets：
+      #   CODESIGN_CERT_PFX_BASE64  （证书 PFX 文件的 Base64）
+      #   CODESIGN_PASSWORD         （PFX 密码）
+      # 然后取消下面这段注释，发布时就会自动对 exe 签名。
+      # - name: Sign binary
+      #   shell: pwsh
+      #   env:
+      #     CODESIGN_CERT_PFX_BASE64: ${{ secrets.CODESIGN_CERT_PFX_BASE64 }}
+      #     CODESIGN_PASSWORD: ${{ secrets.CODESIGN_PASSWORD }}
+      #   run: |
+      #     $pfx = "$env:RUNNER_TEMP\cert.pfx"
+      #     [IO.File]::WriteAllBytes($pfx, [Convert]::FromBase64String($env:CODESIGN_CERT_PFX_BASE64))
+      #     $signtool = Get-ChildItem "C:\Program Files (x86)\Windows Kits\10\bin\*\x64\signtool.exe" | Sort-Object FullName -Descending | Select-Object -First 1 -ExpandProperty FullName
+      #     & $signtool sign /f $pfx /p $env:CODESIGN_PASSWORD /fd SHA256 /tr http://timestamp.digicert.com /td SHA256 "dist\Sidecar.exe"
+
+      - name: Create Release
+        uses: softprops/action-gh-release@v2
+        with:
+          files: |
+            dist/Sidecar.exe
+            Sidecar-${{ github.ref_name }}.zip
+          generate_release_notes: true

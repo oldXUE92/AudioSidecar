@@ -28,22 +28,12 @@ namespace Sidecar
             get { return Path.Combine(Dir, "settings.ini"); }
         }
 
-        private static void Log(string msg)
-        {
-            try
-            {
-                File.AppendAllText(Path.Combine(Dir, "sidecar.log"),
-                    DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss") + "  " + msg + "\r\n");
-            }
-            catch { }
-        }
-
         public static AppSettings Load()
         {
             var s = new AppSettings();
             try
             {
-                if (!File.Exists(SettingsFile)) { Log("LOAD 文件不存在: " + SettingsFile); return s; }
+                if (!File.Exists(SettingsFile)) return s;
                 foreach (var line in File.ReadAllLines(SettingsFile))
                 {
                     string t = line.Trim();
@@ -63,9 +53,8 @@ namespace Sidecar
                     else if (k == "startup") { s.StartWithWindows = (v == "1"); }
                     else if (k == "switch_ids") { s.SwitchDeviceIds = new List<string>(v.Split(new char[] { '|' }, StringSplitOptions.RemoveEmptyEntries)); }
                 }
-                Log("LOAD OK switch=" + string.Join(",", s.SwitchDeviceIds.ToArray()) + " mirror=" + string.Join(",", s.MirrorTargetIds.ToArray()));
             }
-            catch (Exception ex) { Log("LOAD FAIL: " + ex); }
+            catch { }
             return s;
         }
 
@@ -85,12 +74,8 @@ namespace Sidecar
                 sb.AppendLine("startup=" + (StartWithWindows ? "1" : "0"));
                 sb.AppendLine("switch_ids=" + string.Join("|", SwitchDeviceIds.ToArray()));
                 File.WriteAllText(SettingsFile, sb.ToString());
-                Log("SAVE OK switch=" + string.Join(",", SwitchDeviceIds.ToArray()) + " mirror=" + string.Join(",", MirrorTargetIds.ToArray()));
             }
-            catch (Exception ex)
-            {
-                Log("SAVE FAIL: " + ex);
-            }
+            catch { }
         }
     }
 }
