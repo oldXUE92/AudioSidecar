@@ -17,9 +17,10 @@ namespace Sidecar
         public int MirrorLatency = 1;            // 0=低 1=中 2=高
         public bool StartWithWindows = false;
 
+        // 便携式：设置存在 exe 同目录（避免 %APPDATA% 被安全软件拦截写入）。
         private static string Dir
         {
-            get { return Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "Sidecar"); }
+            get { return AppDomain.CurrentDomain.BaseDirectory; }
         }
 
         private static string SettingsFile
@@ -27,12 +28,22 @@ namespace Sidecar
             get { return Path.Combine(Dir, "settings.ini"); }
         }
 
+        private static void Log(string msg)
+        {
+            try
+            {
+                File.AppendAllText(Path.Combine(Dir, "sidecar.log"),
+                    DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss") + "  " + msg + "\r\n");
+            }
+            catch { }
+        }
+
         public static AppSettings Load()
         {
             var s = new AppSettings();
             try
             {
-                if (!File.Exists(SettingsFile)) return s;
+                if (!File.Exists(SettingsFile)) { Log("LOAD 文件不存在: " + SettingsFile); return s; }
                 foreach (var line in File.ReadAllLines(SettingsFile))
                 {
                     string t = line.Trim();
@@ -52,8 +63,9 @@ namespace Sidecar
                     else if (k == "startup") { s.StartWithWindows = (v == "1"); }
                     else if (k == "switch_ids") { s.SwitchDeviceIds = new List<string>(v.Split(new char[] { '|' }, StringSplitOptions.RemoveEmptyEntries)); }
                 }
+                Log("LOAD OK switch=" + string.Join(",", s.SwitchDeviceIds.ToArray()) + " mirror=" + string.Join(",", s.MirrorTargetIds.ToArray()));
             }
-            catch { }
+            catch (Exception ex) { Log("LOAD FAIL: " + ex); }
             return s;
         }
 
@@ -61,7 +73,6 @@ namespace Sidecar
         {
             try
             {
-                Directory.CreateDirectory(Dir);
                 var sb = new StringBuilder();
                 sb.AppendLine("# Sidecar settings");
                 sb.AppendLine("hotkey_mod=" + HotkeyModifiers);
@@ -74,8 +85,12 @@ namespace Sidecar
                 sb.AppendLine("startup=" + (StartWithWindows ? "1" : "0"));
                 sb.AppendLine("switch_ids=" + string.Join("|", SwitchDeviceIds.ToArray()));
                 File.WriteAllText(SettingsFile, sb.ToString());
+                Log("SAVE OK switch=" + string.Join(",", SwitchDeviceIds.ToArray()) + " mirror=" + string.Join(",", MirrorTargetIds.ToArray()));
             }
-            catch { }
+            catch (Exception ex)
+            {
+                Log("SAVE FAIL: " + ex);
+            }
         }
     }
 }

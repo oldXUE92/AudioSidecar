@@ -2,7 +2,7 @@
 
 > 让坐在你旁边的人，也能听见。
 
-Sidecar 是一个轻量级的 Windows 音频工具。它的名字取自摩托车旁的「挎斗/边车」——那个坐在你旁边的座位。装上它，你戴耳机玩游戏、语音交流时，旁边的人（通过音箱）不再「独自无声」。
+Sidecar 是一个轻量级的 Windows 音频工具。它的名字取自摩托车旁的挎斗——那个坐在你旁边的座位。装上它，你戴耳机玩游戏、语音交流时，旁边的人（通过音箱）不再「独自无声」。
 
 ## 功能
 
@@ -61,4 +61,4 @@ powershell -ExecutionPolicy Bypass -File .\build.ps1
 
 [MIT](LICENSE)
 
-灵感与参考（未复制代码）：[DefaultAudioChanger](https://github.com/sgiurgiu/DefaultAudioChanger)、[SoundSwitch](https://github.com/Belphemur/SoundSwitch)、[SoundShare](https://github.com/namnguyenit/SoundShare)。
+灵感与参考（未复制代码）：[DefaultAudioChanger](https://github.com/sgiurgiu/DefaultAudioChanger)、[SoundSwitch](https://github.com/Belphemur/SoundSwitch)。
