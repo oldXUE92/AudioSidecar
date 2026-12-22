@@ -45,9 +45,9 @@ namespace Sidecar
                 ExitThread();
             };
 
-            // First run (no devices configured): show the window, otherwise start in tray.
-            if (settings.SwitchDeviceIds.Count == 0)
-                _form.Show();
+            // Always show the window: the tray icon is unreliable on systems where a
+            // security product blocks Shell_NotifyIcon, so never start hidden.
+            _form.Show();
 
             // Re-assert the tray icon shortly after startup: some security/tray
             // managers can swallow the first Shell_NotifyIcon registration.
