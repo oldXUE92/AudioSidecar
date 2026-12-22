@@ -13,6 +13,7 @@ namespace Sidecar
         private MirrorEngine _mirror;
         private List<AudioDevice> _devices = new List<AudioDevice>();
         private NotifyIcon _tray;
+        private bool _allowClose;
         private uint _capturedKey;
         private uint _capturedMirrorKey;
         private bool _updatingList;
@@ -20,6 +21,7 @@ namespace Sidecar
         private string _lastDefaultId;
         private string _mirrorSourceId;
         private bool _updatingStartup;
+        private bool _trayHintShown;
 
         private CheckedListBox _listDevices;
         private CheckBox _chkCtrl, _chkAlt, _chkShift, _chkWin;
@@ -47,6 +49,7 @@ namespace Sidecar
             _mirror.Log += OnMirrorLog;
 
             BuildUi();
+            Resize += OnFormResize;
             _hotkey = new HotkeyManager(Handle, 1);
             _hotkey.HotkeyPressed += OnSwitchHotkey;
             _hotkeyMirror = new HotkeyManager(Handle, 2);
@@ -89,6 +92,7 @@ namespace Sidecar
 
         public void ExitApp()
         {
+            _allowClose = true;
             Close();
         }
 
@@ -564,6 +568,22 @@ namespace Sidecar
             tb.Value = tb.Minimum + (int)Math.Round(ratio * (tb.Maximum - tb.Minimum));
         }
 
+        private void OnFormResize(object sender, EventArgs e)
+        {
+            if (WindowState == FormWindowState.Minimized)
+                HideToTray();
+        }
+
+        private void HideToTray()
+        {
+            Hide();
+            if (_tray != null && !_trayHintShown)
+            {
+                _trayHintShown = true;
+                _tray.ShowBalloonTip(3000, "Sidecar", "已最小化到托盘。若图标收在“^”里，可把它拖到任务栏常驻。", ToolTipIcon.Info);
+            }
+        }
+
         // ---------- Window lifecycle ----------
 
         protected override void WndProc(ref Message m)
@@ -575,6 +595,12 @@ namespace Sidecar
 
         protected override void OnFormClosing(FormClosingEventArgs e)
         {
+            if (!_allowClose)
+            {
+                e.Cancel = true;
+                HideToTray();
+                return;
+            }
             if (_defaultPollTimer != null) _defaultPollTimer.Stop();
             if (_hotkey != null) _hotkey.Unregister();
             if (_hotkeyMirror != null) _hotkeyMirror.Unregister();
