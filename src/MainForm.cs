@@ -199,7 +199,7 @@ namespace Sidecar
             _lblVolumeValue = new Label(); _lblVolumeValue.Location = new Point(286, 134); _lblVolumeValue.AutoSize = true; _lblVolumeValue.Text = "100%";
 
             _lblLatency = new Label(); _lblLatency.Text = Loc.T("latency"); _lblLatency.Location = new Point(12, 174); _lblLatency.AutoSize = true;
-            _cmbLatency = new ComboBox(); _cmbLatency.Location = new Point(58, 170); _cmbLatency.Size = new Size(120, 23); _cmbLatency.DropDownStyle = ComboBoxStyle.DropDownList;
+            _cmbLatency = new ComboBox(); _cmbLatency.Location = new Point(84, 170); _cmbLatency.Size = new Size(112, 23); _cmbLatency.DropDownStyle = ComboBoxStyle.DropDownList;
             _cmbLatency.Items.AddRange(new object[] { Loc.T("latency_fast"), Loc.T("latency_bal"), Loc.T("latency_stable") });
             _cmbLatency.SelectedIndexChanged += OnLatencyChanged;
 
@@ -217,7 +217,7 @@ namespace Sidecar
             _chkStartup.CheckedChanged += OnStartupChanged;
 
             _lblLanguage = new Label(); _lblLanguage.Text = Loc.T("language"); _lblLanguage.Location = new Point(246, 616); _lblLanguage.AutoSize = true;
-            _cmbLanguage = new ComboBox(); _cmbLanguage.Location = new Point(288, 612); _cmbLanguage.Size = new Size(104, 23); _cmbLanguage.DropDownStyle = ComboBoxStyle.DropDownList;
+            _cmbLanguage = new ComboBox(); _cmbLanguage.Location = new Point(322, 612); _cmbLanguage.Size = new Size(98, 23); _cmbLanguage.DropDownStyle = ComboBoxStyle.DropDownList;
             _cmbLanguage.Items.AddRange(new object[] { "中文", "English" });
             _cmbLanguage.SelectedIndexChanged += OnLanguageChanged;
 
@@ -230,7 +230,8 @@ namespace Sidecar
 
             _lblStatus = new Label();
             _lblStatus.Location = new Point(12, 682);
-            _lblStatus.AutoSize = true;
+            _lblStatus.Size = new Size(420, 18);
+            _lblStatus.AutoEllipsis = true;
             _lblStatus.Anchor = AnchorStyles.Top | AnchorStyles.Left;
 
             Controls.AddRange(new Control[] { _lblDevices, _listDevices, _gbHotkey, _gbMirrorHotkey, _gbMirror, _chkStartup, _lblLanguage, _cmbLanguage, _btnSwitch, _btnRefresh, _btnExit, _lblStatus });
