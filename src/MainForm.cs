@@ -13,6 +13,7 @@ namespace Sidecar
         private MirrorEngine _mirror;
         private List<AudioDevice> _devices = new List<AudioDevice>();
         private NotifyIcon _tray;
+        private bool _allowClose;
         private uint _capturedKey;
         private uint _capturedMirrorKey;
         private bool _updatingList;
@@ -89,6 +90,7 @@ namespace Sidecar
 
         public void ExitApp()
         {
+            _allowClose = true;
             Close();
         }
 
@@ -575,6 +577,12 @@ namespace Sidecar
 
         protected override void OnFormClosing(FormClosingEventArgs e)
         {
+            if (!_allowClose)
+            {
+                e.Cancel = true;
+                Hide();
+                return;
+            }
             if (_defaultPollTimer != null) _defaultPollTimer.Stop();
             if (_hotkey != null) _hotkey.Unregister();
             if (_hotkeyMirror != null) _hotkeyMirror.Unregister();
