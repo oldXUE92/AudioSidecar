@@ -41,6 +41,7 @@ namespace Sidecar
             {"mirror_hotkey_reg_failed", new[]{"镜像热键注册失败（可能已被占用）", "Mirror hotkey registration failed (may be in use)"}},
             {"check_mirror_target",   new[]{"请先勾选镜像目标", "Please check mirror targets first"}},
             {"mirror_paused",         new[]{"已暂停（默认设备 = 镜像目标）", "Paused (default = mirror target)"}},
+            {"tray_unavailable_hint", new[]{"系统托盘不可用（错误码 {0}）。点窗口的「关闭」按钮会直接退出软件，不会缩到托盘；点「最小化」仍会留在任务栏。", "System tray is unavailable (error {0}). Closing the window will exit the app instead of hiding to the tray; minimizing still keeps it on the taskbar."}},
 
             // Tray menu
             {"open_settings",         new[]{"打开设置", "Open settings"}},

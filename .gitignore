@@ -8,3 +8,6 @@ bin/
 *.user
 *.suo
 *.sln.docstates
+
+# UI mockups (design reference, not shipped)
+ui图/

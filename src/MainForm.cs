@@ -14,6 +14,7 @@ namespace Sidecar
         private List<AudioDevice> _devices = new List<AudioDevice>();
         private NotifyIcon _tray;
         private bool _allowClose;
+        private bool _trayUnavailable;
         private uint _capturedKey;
         private uint _capturedMirrorKey;
         private bool _updatingList;
@@ -99,6 +100,14 @@ namespace Sidecar
         }
 
         public void SetTray(NotifyIcon tray) { _tray = tray; }
+
+        // Called when the shell tray icon could not be registered (blocked by a
+        // security product etc.). In that case closing the window exits the app
+        // instead of hiding to the tray, so the app never becomes unreachable.
+        public void SetTrayUnavailable(int error)
+        {
+            _trayUnavailable = true;
+        }
 
         public void ShowWindow()
         {
@@ -636,6 +645,11 @@ namespace Sidecar
 
         protected override void WndProc(ref Message m)
         {
+            if (m.Msg == Program.ShowWindowMessage && Program.ShowWindowMessage != 0)
+            {
+                ShowWindow();
+                return;
+            }
             if (_hotkey != null && _hotkey.HandleMessage(m.Msg, m.WParam, m.LParam)) return;
             if (_hotkeyMirror != null && _hotkeyMirror.HandleMessage(m.Msg, m.WParam, m.LParam)) return;
             base.WndProc(ref m);
@@ -643,7 +657,7 @@ namespace Sidecar
 
         protected override void OnFormClosing(FormClosingEventArgs e)
         {
-            if (!_allowClose)
+            if (!_allowClose && !_trayUnavailable)
             {
                 e.Cancel = true;
                 Hide();
