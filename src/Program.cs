@@ -25,8 +25,15 @@ namespace Sidecar
         public static uint ShowWindowMessage { get { return ShowWindowMsg; } }
 
         [STAThread]
-        private static int Main()
+        private static int Main(string[] args)
         {
+            bool startMinimized = false;
+            if (args != null)
+            {
+                foreach (var a in args)
+                    if (a == "--minimized" || a == "-m") startMinimized = true;
+            }
+
             if (!AcquireSingleInstance())
             {
                 // Another instance is already running: ask it to show itself.
@@ -37,7 +44,7 @@ namespace Sidecar
 
             Application.EnableVisualStyles();
             Application.SetCompatibleTextRenderingDefault(false);
-            Application.Run(new TrayAppContext());
+            Application.Run(new TrayAppContext(startMinimized));
 
             ReleaseSingleInstance();
             return 0;
@@ -80,7 +87,7 @@ namespace Sidecar
         private NotifyIcon _tray;
         private readonly MainForm _form;
 
-        public TrayAppContext()
+        public TrayAppContext(bool startMinimized)
         {
             var settings = AppSettings.Load();
             Loc.English = (settings.Language == "en");
@@ -114,23 +121,38 @@ namespace Sidecar
                 };
             }
 
-            _form.LanguageChanged += delegate { if (_tray != null) _tray.ContextMenuStrip = BuildMenu(); };
+            _form.MenuChanged += delegate { if (_tray != null) _tray.ContextMenuStrip = BuildMenu(); };
             _form.FormClosed += delegate
             {
                 if (_tray != null) { _tray.Visible = false; _tray.Dispose(); }
                 ExitThread();
             };
 
-            // Always show the window: on systems where the tray is blocked, never
-            // start hidden.
-            _form.Show();
+            // Start hidden to the tray only when launched with --minimized AND the
+            // tray is actually available; otherwise show the window so the app is
+            // never unreachable.
+            if (!(startMinimized && trayOk))
+                _form.Show();
         }
 
         private ContextMenuStrip BuildMenu()
         {
             var menu = new ContextMenuStrip();
+
+            // List the devices selected for cycling; clicking one switches the
+            // default output to it (a check mark marks the current default).
+            string currentId = _form.CurrentDefaultId();
+            foreach (var d in _form.GetSwitchDevices())
+            {
+                var item = new ToolStripMenuItem(d.Name);
+                item.Checked = (d.Id == currentId);
+                string id = d.Id;
+                item.Click += delegate { _form.SwitchToDevice(id); };
+                menu.Items.Add(item);
+            }
+
+            menu.Items.Add("-");
             menu.Items.Add(Loc.T("open_settings"), null, delegate { _form.ShowWindow(); });
-            menu.Items.Add(Loc.T("switch_now"), null, delegate { _form.SwitchNow(); });
             menu.Items.Add(Loc.T("toggle_mirror"), null, delegate { _form.ToggleMirror(); });
             menu.Items.Add("-");
             menu.Items.Add(Loc.T("exit"), null, delegate { _form.ExitApp(); });

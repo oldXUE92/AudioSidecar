@@ -16,7 +16,7 @@ namespace Sidecar
                 {
                     if (key == null) return false;
                     if (enabled)
-                        key.SetValue(ValueName, "\"" + Application.ExecutablePath + "\"");
+                        key.SetValue(ValueName, "\"" + Application.ExecutablePath + "\" --minimized");
                     else
                         key.DeleteValue(ValueName, false);
                 }

@@ -54,7 +54,7 @@ namespace Sidecar
         private ComboBox _cmbLanguage;
         private bool _updatingLanguage;
 
-        public event Action LanguageChanged;
+        public event Action MenuChanged;
 
         private static readonly int[] LatencyValues = { 20, 50, 120 };
 
@@ -117,6 +117,31 @@ namespace Sidecar
         }
 
         public void SwitchNow() { CycleDevice(); }
+
+        public void SwitchToDevice(string id)
+        {
+            bool ok = DeviceManager.SetDefaultDevice(id);
+            string name = DeviceName(id);
+            SetStatus(ok ? (Loc.T("switched_to") + name) : (Loc.T("switch_failed") + name));
+            RefreshDevices();
+            UpdateTrayTooltip();
+            SyncMirrorState();
+        }
+
+        public List<AudioDevice> GetSwitchDevices()
+        {
+            var list = new List<AudioDevice>();
+            foreach (var d in _devices)
+                if (_settings.SwitchDeviceIds.Contains(d.Id))
+                    list.Add(d);
+            return list;
+        }
+
+        public string CurrentDefaultId()
+        {
+            var def = DeviceManager.GetDefaultRenderDevice();
+            return (def != null) ? def.Id : null;
+        }
 
         public void ToggleMirror() { _chkMirror.Checked = !_chkMirror.Checked; }
 
@@ -253,7 +278,6 @@ namespace Sidecar
             _settings.Language = Loc.English ? "en" : "zh";
             _settings.Save();
             ApplyLanguage();
-            if (LanguageChanged != null) LanguageChanged();
         }
 
         private void ApplyLanguage()
@@ -317,6 +341,7 @@ namespace Sidecar
                 _updatingList = false;
             }
             UpdateStatus();
+            RaiseMenuChanged();
         }
 
         private void OnDeviceItemCheck(object sender, ItemCheckEventArgs e)
@@ -333,6 +358,7 @@ namespace Sidecar
                 _settings.SwitchDeviceIds.Remove(id);
             }
             _settings.Save();
+            RaiseMenuChanged();
         }
 
         private void OnMirrorTargetCheck(object sender, ItemCheckEventArgs e)
@@ -521,6 +547,7 @@ namespace Sidecar
             UpdateStatus();
             UpdateTrayTooltip();
             SyncMirrorState();
+            RaiseMenuChanged();
         }
 
         private void SyncMirrorState()
@@ -613,6 +640,12 @@ namespace Sidecar
         }
 
         // ---------- Status / tray ----------
+
+        private void RaiseMenuChanged()
+        {
+            var h = MenuChanged;
+            if (h != null) h();
+        }
 
         private void SetStatus(string msg) { _lblStatus.Text = msg; }
 
