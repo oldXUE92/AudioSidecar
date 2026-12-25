@@ -649,7 +649,8 @@ namespace Sidecar
         protected override void OnResize(EventArgs e)
         {
             base.OnResize(e);
-            if (Rows != null) Rows.Size = new Size(Width, Height - HeaderHeight);
+            if (Rows == null) return;
+            Rows.Size = new Size(Width, Height - HeaderHeight);
             LayoutRows();
         }
 
