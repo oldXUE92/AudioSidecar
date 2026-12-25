@@ -14,6 +14,7 @@ namespace Sidecar
         private List<AudioDevice> _devices = new List<AudioDevice>();
         private NotifyIcon _tray;
         private bool _allowClose;
+        private bool _trayUnavailable;
         private uint _capturedKey;
         private uint _capturedMirrorKey;
         private bool _updatingList;
@@ -53,7 +54,7 @@ namespace Sidecar
         private ComboBox _cmbLanguage;
         private bool _updatingLanguage;
 
-        public event Action LanguageChanged;
+        public event Action MenuChanged;
 
         private static readonly int[] LatencyValues = { 20, 50, 120 };
 
@@ -100,6 +101,14 @@ namespace Sidecar
 
         public void SetTray(NotifyIcon tray) { _tray = tray; }
 
+        // Called when the shell tray icon could not be registered (blocked by a
+        // security product etc.). In that case closing the window exits the app
+        // instead of hiding to the tray, so the app never becomes unreachable.
+        public void SetTrayUnavailable(int error)
+        {
+            _trayUnavailable = true;
+        }
+
         public void ShowWindow()
         {
             WindowState = FormWindowState.Normal;
@@ -108,6 +117,31 @@ namespace Sidecar
         }
 
         public void SwitchNow() { CycleDevice(); }
+
+        public void SwitchToDevice(string id)
+        {
+            bool ok = DeviceManager.SetDefaultDevice(id);
+            string name = DeviceName(id);
+            SetStatus(ok ? (Loc.T("switched_to") + name) : (Loc.T("switch_failed") + name));
+            RefreshDevices();
+            UpdateTrayTooltip();
+            SyncMirrorState();
+        }
+
+        public List<AudioDevice> GetSwitchDevices()
+        {
+            var list = new List<AudioDevice>();
+            foreach (var d in _devices)
+                if (_settings.SwitchDeviceIds.Contains(d.Id))
+                    list.Add(d);
+            return list;
+        }
+
+        public string CurrentDefaultId()
+        {
+            var def = DeviceManager.GetDefaultRenderDevice();
+            return (def != null) ? def.Id : null;
+        }
 
         public void ToggleMirror() { _chkMirror.Checked = !_chkMirror.Checked; }
 
@@ -244,7 +278,6 @@ namespace Sidecar
             _settings.Language = Loc.English ? "en" : "zh";
             _settings.Save();
             ApplyLanguage();
-            if (LanguageChanged != null) LanguageChanged();
         }
 
         private void ApplyLanguage()
@@ -308,6 +341,7 @@ namespace Sidecar
                 _updatingList = false;
             }
             UpdateStatus();
+            RaiseMenuChanged();
         }
 
         private void OnDeviceItemCheck(object sender, ItemCheckEventArgs e)
@@ -324,6 +358,7 @@ namespace Sidecar
                 _settings.SwitchDeviceIds.Remove(id);
             }
             _settings.Save();
+            RaiseMenuChanged();
         }
 
         private void OnMirrorTargetCheck(object sender, ItemCheckEventArgs e)
@@ -512,6 +547,7 @@ namespace Sidecar
             UpdateStatus();
             UpdateTrayTooltip();
             SyncMirrorState();
+            RaiseMenuChanged();
         }
 
         private void SyncMirrorState()
@@ -605,6 +641,12 @@ namespace Sidecar
 
         // ---------- Status / tray ----------
 
+        private void RaiseMenuChanged()
+        {
+            var h = MenuChanged;
+            if (h != null) h();
+        }
+
         private void SetStatus(string msg) { _lblStatus.Text = msg; }
 
         private void UpdateStatus()
@@ -636,6 +678,11 @@ namespace Sidecar
 
         protected override void WndProc(ref Message m)
         {
+            if (m.Msg == Program.ShowWindowMessage && Program.ShowWindowMessage != 0)
+            {
+                ShowWindow();
+                return;
+            }
             if (_hotkey != null && _hotkey.HandleMessage(m.Msg, m.WParam, m.LParam)) return;
             if (_hotkeyMirror != null && _hotkeyMirror.HandleMessage(m.Msg, m.WParam, m.LParam)) return;
             base.WndProc(ref m);
@@ -643,7 +690,7 @@ namespace Sidecar
 
         protected override void OnFormClosing(FormClosingEventArgs e)
         {
-            if (!_allowClose)
+            if (!_allowClose && !_trayUnavailable)
             {
                 e.Cancel = true;
                 Hide();

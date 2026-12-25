@@ -2,74 +2,157 @@ using System;
 using System.Drawing;
 using System.Drawing.Drawing2D;
 using System.Runtime.InteropServices;
+using System.Threading;
 using System.Windows.Forms;
 
 namespace Sidecar
 {
     internal static class Program
     {
+        private static Mutex _singleInstance;
+        private const string MutexName = "Local\\Sidecar.SingleInstance";
+
+        // Registered window message used by a second launch to ask the running
+        // instance to bring its window to the front.
+        private static readonly uint ShowWindowMsg = RegisterWindowMessage("Sidecar.ShowWindow");
+
+        [DllImport("user32.dll", CharSet = CharSet.Unicode)]
+        private static extern uint RegisterWindowMessage(string lpString);
+
+        [DllImport("user32.dll")]
+        private static extern bool PostMessage(IntPtr hWnd, uint msg, IntPtr wParam, IntPtr lParam);
+
+        public static uint ShowWindowMessage { get { return ShowWindowMsg; } }
+
         [STAThread]
-        private static int Main()
+        private static int Main(string[] args)
         {
+            bool startMinimized = false;
+            if (args != null)
+            {
+                foreach (var a in args)
+                    if (a == "--minimized" || a == "-m") startMinimized = true;
+            }
+
+            if (!AcquireSingleInstance())
+            {
+                // Another instance is already running: ask it to show itself.
+                if (ShowWindowMsg != 0)
+                    PostMessage((IntPtr)0xFFFF, ShowWindowMsg, IntPtr.Zero, IntPtr.Zero);
+                return 0;
+            }
+
             Application.EnableVisualStyles();
             Application.SetCompatibleTextRenderingDefault(false);
-            Application.Run(new TrayAppContext());
+            Application.Run(new TrayAppContext(startMinimized));
+
+            ReleaseSingleInstance();
             return 0;
+        }
+
+        private static bool AcquireSingleInstance()
+        {
+            bool createdNew;
+            _singleInstance = new Mutex(true, MutexName, out createdNew);
+            if (createdNew) return true;
+
+            // The mutex already exists. It may have been left behind (abandoned)
+            // by a crashed/force-killed instance, in which case we can still own it.
+            try
+            {
+                if (_singleInstance.WaitOne(0, false)) return true; // abandoned: we own it now
+            }
+            catch (AbandonedMutexException)
+            {
+                return true; // abandoned: we own it now
+            }
+
+            _singleInstance.Dispose();
+            _singleInstance = null;
+            return false; // a live instance already owns it
+        }
+
+        private static void ReleaseSingleInstance()
+        {
+            try { if (_singleInstance != null) _singleInstance.ReleaseMutex(); } catch { }
+            try { if (_singleInstance != null) _singleInstance.Dispose(); } catch { }
+            _singleInstance = null;
         }
     }
 
-    // Canonical tray-app host: keeps both the main form and the NotifyIcon alive,
-    // and runs the message loop until the form is actually closed.
+    // Tray-app host: keeps the main form (and, when available, the NotifyIcon)
+    // alive, running the message loop until the form is actually closed.
     internal class TrayAppContext : ApplicationContext
     {
-        private readonly NotifyIcon _tray;
+        private NotifyIcon _tray;
         private readonly MainForm _form;
 
-        public TrayAppContext()
+        public TrayAppContext(bool startMinimized)
         {
             var settings = AppSettings.Load();
             Loc.English = (settings.Language == "en");
             _form = new MainForm(settings);
 
-            _tray = new NotifyIcon();
-            _tray.Icon = AppIcon.Create();
-            _tray.Text = "Sidecar";
-            _tray.Visible = true;
-            _tray.ContextMenuStrip = BuildMenu();
-            _tray.DoubleClick += delegate { _form.ShowWindow(); };
+            // Probe the shell tray once to decide whether tray mode is usable.
+            int trayError;
+            bool trayOk = ShellTray.CanAddIcon(_form.Handle, out trayError);
 
-            _form.SetTray(_tray);
-            _form.LanguageChanged += delegate { _tray.ContextMenuStrip = BuildMenu(); };
+            if (trayOk)
+            {
+                _tray = new NotifyIcon();
+                _tray.Icon = AppIcon.Create();
+                _tray.Text = "Sidecar";
+                _tray.Visible = true;
+                _tray.ContextMenuStrip = BuildMenu();
+                _tray.DoubleClick += delegate { _form.ShowWindow(); };
+                _form.SetTray(_tray);
+            }
+            else
+            {
+                _tray = null;
+                _form.SetTrayUnavailable(trayError);
+
+                // Inform the user once the window is actually on screen.
+                _form.Shown += delegate
+                {
+                    MessageBox.Show(
+                        string.Format(Loc.T("tray_unavailable_hint"), trayError),
+                        "Sidecar", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                };
+            }
+
+            _form.MenuChanged += delegate { if (_tray != null) _tray.ContextMenuStrip = BuildMenu(); };
             _form.FormClosed += delegate
             {
-                _tray.Visible = false;
-                _tray.Dispose();
+                if (_tray != null) { _tray.Visible = false; _tray.Dispose(); }
                 ExitThread();
             };
 
-            // Always show the window: the tray icon is unreliable on systems where a
-            // security product blocks Shell_NotifyIcon, so never start hidden.
-            _form.Show();
-
-            // Re-assert the tray icon shortly after startup: some security/tray
-            // managers can swallow the first Shell_NotifyIcon registration.
-            var retry = new Timer();
-            retry.Interval = 2000;
-            retry.Tick += delegate
-            {
-                _tray.Visible = false;
-                _tray.Visible = true;
-                retry.Stop();
-                retry.Dispose();
-            };
-            retry.Start();
+            // Start hidden to the tray only when launched with --minimized AND the
+            // tray is actually available; otherwise show the window so the app is
+            // never unreachable.
+            if (!(startMinimized && trayOk))
+                _form.Show();
         }
 
         private ContextMenuStrip BuildMenu()
         {
             var menu = new ContextMenuStrip();
+
+            // List the devices selected for cycling; clicking one switches the
+            // default output to it (a check mark marks the current default).
+            string currentId = _form.CurrentDefaultId();
+            foreach (var d in _form.GetSwitchDevices())
+            {
+                var item = new ToolStripMenuItem(d.Name);
+                item.Checked = (d.Id == currentId);
+                string id = d.Id;
+                item.Click += delegate { _form.SwitchToDevice(id); };
+                menu.Items.Add(item);
+            }
+
+            menu.Items.Add("-");
             menu.Items.Add(Loc.T("open_settings"), null, delegate { _form.ShowWindow(); });
-            menu.Items.Add(Loc.T("switch_now"), null, delegate { _form.SwitchNow(); });
             menu.Items.Add(Loc.T("toggle_mirror"), null, delegate { _form.ToggleMirror(); });
             menu.Items.Add("-");
             menu.Items.Add(Loc.T("exit"), null, delegate { _form.ExitApp(); });

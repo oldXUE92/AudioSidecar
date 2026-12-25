@@ -47,9 +47,9 @@ Your headphones are always the system default output device — games/voice rend
 2. Put it anywhere and double-click to run. **No installation** and no extra runtime needed (Windows 10/11 ships with .NET Framework 4.8).
 3. Settings are saved as `settings.ini` next to the exe (portable).
 
-> 首次运行时 Windows SmartScreen 可能提示「未知发布者」，点「**更多信息 → 仍要运行**」即可。
+> 首次运行时 Windows SmartScreen 可能提示「未知发布者」，点「**更多信息 → 仍要运行**」即可。（代码签名计划见 [docs/SIGNING.md](docs/SIGNING.md)）
 >
-> On first run, Windows SmartScreen may show an "unknown publisher" warning — click **More info → Run anyway**.
+> On first run, Windows SmartScreen may show an "unknown publisher" warning — click **More info → Run anyway**. (Code-signing plan: [docs/SIGNING.md](docs/SIGNING.md))
 
 ## 使用 / Usage
 
