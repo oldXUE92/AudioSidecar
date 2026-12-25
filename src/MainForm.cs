@@ -791,25 +791,20 @@ namespace Sidecar
                 return;
             }
 
-            if (IsMirrorTarget(defId))
+            // The default device never receives mirror audio. BuildMirrorSpecs
+            // already skips it, so we simply mirror to whatever targets remain.
+            var specs = BuildMirrorSpecs();
+            if (specs.Count == 0)
             {
                 if (_mirror.IsRunning) _mirror.Stop();
                 _mirrorSourceId = null;
-                SetMirrorUi(MirrorUi.Paused, Loc.T("mirror_paused"));
+                SetMirrorUi(MirrorUi.Paused, Loc.T("mirror_no_usable_target"));
                 UpdateActiveBars();
                 return;
             }
 
-            if (!_mirror.IsRunning || (_mirrorSourceId != null && _mirrorSourceId != defId))
+            if (!_mirror.IsRunning || _mirrorSourceId != defId)
             {
-                var specs = BuildMirrorSpecs();
-                if (specs.Count == 0)
-                {
-                    SetMirrorSwitchSilent(false);
-                    SetMirrorUi(MirrorUi.Off, Loc.T("check_mirror_target"));
-                    UpdateActiveBars();
-                    return;
-                }
                 if (_mirror.IsRunning) _mirror.Stop();
                 if (_mirror.Start(specs, LatencyMs()))
                 {
@@ -818,7 +813,6 @@ namespace Sidecar
                 }
                 else
                 {
-                    SetMirrorSwitchSilent(false);
                     SetMirrorUi(MirrorUi.Error, Loc.T("mirror_start_failed"));
                 }
                 UpdateActiveBars();
@@ -934,8 +928,9 @@ namespace Sidecar
         {
             if (_tray == null) return;
             var def = DeviceManager.GetDefaultRenderDevice();
-            _tray.Text = "AudioSidecar - " + (def != null ? def.Name : Loc.T("none"));
-            if (_tray.Text.Length > 63) _tray.Text = _tray.Text.Substring(0, 60) + "...";
+            string text = "AudioSidecar - " + (def != null ? def.Name : Loc.T("none"));
+            if (text.Length > 63) text = text.Substring(0, 60) + "...";
+            _tray.Text = text;
         }
 
         // ---------- Window lifecycle ----------

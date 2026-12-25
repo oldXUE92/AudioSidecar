@@ -42,6 +42,7 @@ namespace Sidecar
             {"mirror_state_running",  new[]{"镜像运行中", "Mirror running"}},
             {"mirror_state_paused",   new[]{"镜像已暂停", "Mirror paused"}},
             {"mirror_state_error",    new[]{"镜像启动失败", "Mirror failed"}},
+            {"mirror_no_usable_target", new[]{"没有可用的镜像目标（默认设备不接收镜像）", "No usable mirror target (the default device doesn't receive mirror)"}},
             {"hotkey_cycle_prefix",   new[]{"切换", "Cycle"}},
             {"hotkey_mirror_prefix",  new[]{"镜像", "Mirror"}},
             {"hotkey_hint",           new[]{"点击框直接按组合键（Esc 取消）", "Click a box, then press a combo (Esc to cancel)"}},
