@@ -31,6 +31,26 @@ namespace Sidecar
             {"default_marker",        new[]{"  (当前默认)", "  (current)"}},
             {"none",                  new[]{"无", "None"}},
 
+            // New UI (v2)
+            {"volume_label",          new[]{"音量", "Volume"}},
+            {"col_devices",           new[]{"设备列表", "Devices"}},
+            {"col_cycle",             new[]{"切换音频", "Cycle"}},
+            {"col_mirror",            new[]{"镜像音频", "Mirror"}},
+            {"default_badge",         new[]{"默认", "Default"}},
+            {"mirror_label",          new[]{"镜像", "Mirror"}},
+            {"mirror_state_off",      new[]{"镜像已关闭", "Mirror off"}},
+            {"mirror_state_running",  new[]{"镜像运行中", "Mirror running"}},
+            {"mirror_state_paused",   new[]{"镜像已暂停", "Mirror paused"}},
+            {"mirror_state_error",    new[]{"镜像启动失败", "Mirror failed"}},
+            {"hotkey_cycle_prefix",   new[]{"切换", "Cycle"}},
+            {"hotkey_mirror_prefix",  new[]{"镜像", "Mirror"}},
+            {"hotkey_hint",           new[]{"点击框直接按组合键（Esc 取消）", "Click a box, then press a combo (Esc to cancel)"}},
+            {"hotkey_capturing",      new[]{"请按组合键…", "Press a combo…"}},
+            {"hotkey_need_modifier",  new[]{"请至少按住 Ctrl / Alt / Shift / Win 之一", "Hold at least one of Ctrl / Alt / Shift / Win"}},
+            {"theme_auto",            new[]{"自动", "Auto"}},
+            {"theme_light",           new[]{"浅", "Light"}},
+            {"theme_dark",            new[]{"深", "Dark"}},
+
             // Status
             {"current_default",       new[]{"当前默认输出: ", "Current default output: "}},
             {"no_default",            new[]{"未检测到默认输出设备", "No default output device detected"}},
