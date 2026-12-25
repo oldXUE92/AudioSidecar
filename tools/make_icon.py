@@ -1,28 +1,27 @@
 #!/usr/bin/env python3
-"""Generate Sidecar app icon (app.ico) and a preview PNG."""
+"""Generate AudioSidecar app icon (app.ico, multi-size) and a preview PNG."""
 from PIL import Image, ImageDraw
 
 
 def make(size):
-    img = Image.new("RGBA", (size, size), (0, 0, 0, 0))
+    ss = 4
+    S = size * ss
+    img = Image.new("RGBA", (S, S), (0, 0, 0, 0))
     d = ImageDraw.Draw(img)
-    pad = max(1, round(size * 0.05))
-    # blue filled circle
-    d.ellipse([pad, pad, size - pad - 1, size - pad - 1], fill=(31, 118, 220, 255))
-    # white sound waves (two arcs opening right)
-    w = max(1, round(size * 0.11))
-    cx = size * 0.40
-    cy = size * 0.50
+    pad = max(ss, round(S * 0.045))
+    d.ellipse([pad, pad, S - pad - 1, S - pad - 1], fill=(31, 118, 220, 255))
+    w = max(ss, round(S * 0.11))
+    cx = S * 0.40
+    cy = S * 0.50
     for frac in (0.20, 0.38):
-        r = size * frac
+        r = S * frac
         box = [cx - r, cy - r, cx + r, cy + r]
         d.arc(box, start=-58, end=58, fill=(255, 255, 255, 255), width=w)
-    return img
+    return img.resize((size, size), Image.LANCZOS)
 
 
-sizes = [16, 24, 32, 48, 64, 128, 256]
-imgs = [make(s) for s in sizes]
-
-imgs[-1].save("icon_preview.png")
-imgs[0].save("app.ico", format="ICO", sizes=[(s, s) for s in sizes], append_images=imgs[1:])
-print("OK: app.ico + icon_preview.png")
+sizes = [16, 20, 24, 32, 40, 48, 64, 128, 256]
+base = make(256)
+base.save("icon_preview.png")
+base.save("app.ico", format="ICO", sizes=[(s, s) for s in sizes])
+print("OK: app.ico (%d sizes) + icon_preview.png" % len(sizes))

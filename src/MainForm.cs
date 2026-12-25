@@ -186,6 +186,7 @@ namespace Sidecar
         private void BuildUi()
         {
             Text = "AudioSidecar";
+            try { Icon = AppIcon.Create(); } catch { }
             FormBorderStyle = FormBorderStyle.None;
             ClientSize = new Size(540, 576);
             MinimumSize = new Size(540, 576);
@@ -545,7 +546,6 @@ namespace Sidecar
                     var row = new DeviceRow(d.Id, d.Name);
                     bool isDef = (defId != null && d.Id == defId);
                     row.IsDefault = isDef;
-                    row.MirrorEnabled = !isDef;
                     row.CycleChecked = _settings.SwitchDeviceIds.Contains(d.Id);
                     row.MirrorChecked = _settings.MirrorTargetIds.Contains(d.Id);
                     row.CycleChanged += OnRowCycleChanged;
@@ -935,6 +935,7 @@ namespace Sidecar
             if (_tray == null) return;
             var def = DeviceManager.GetDefaultRenderDevice();
             _tray.Text = "AudioSidecar - " + (def != null ? def.Name : Loc.T("none"));
+            if (_tray.Text.Length > 63) _tray.Text = _tray.Text.Substring(0, 60) + "...";
         }
 
         // ---------- Window lifecycle ----------

@@ -1,4 +1,5 @@
 using System;
+using System.Drawing;
 using System.Windows.Forms;
 
 namespace Sidecar
@@ -11,6 +12,20 @@ namespace Sidecar
         {
             try
             {
+                var asm = typeof(AppIcon).Assembly;
+                Console.WriteLine("resources: " + string.Join(" | ", asm.GetManifestResourceNames()));
+                try
+                {
+                    Icon ic = AppIcon.Create();
+                    Console.WriteLine("icon: " + ic.Width + "x" + ic.Height);
+                    Bitmap bmp = ic.ToBitmap();
+                    Console.WriteLine("bitmap: " + bmp.Width + "x" + bmp.Height);
+                    bmp.Save("dist\\icon_test.png");
+                }
+                catch (Exception iex)
+                {
+                    Console.WriteLine("icon error: " + iex);
+                }
                 var s = AppSettings.Load();
                 Console.WriteLine("settings loaded");
                 var f = new MainForm(s);
