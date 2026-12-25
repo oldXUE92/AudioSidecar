@@ -142,6 +142,7 @@ namespace Sidecar
         {
             WindowState = FormWindowState.Normal;
             Show();
+            BringToFront();
             Activate();
         }
 
@@ -191,6 +192,7 @@ namespace Sidecar
             MaximumSize = new Size(540, 576);
             MaximizeBox = false;
             StartPosition = FormStartPosition.CenterScreen;
+            ShowInTaskbar = true;
             AutoScaleMode = AutoScaleMode.None;
             Font = new Font("Segoe UI", 9.5f);
             BackColor = Theme.Back;

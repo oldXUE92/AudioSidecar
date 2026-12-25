@@ -132,7 +132,7 @@ namespace Sidecar
             // tray is actually available; otherwise show the window so the app is
             // never unreachable.
             if (!(startMinimized && trayOk))
-                _form.Show();
+                _form.ShowWindow();
         }
 
         private ContextMenuStrip BuildMenu()
