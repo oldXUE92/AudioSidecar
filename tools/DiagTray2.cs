@@ -13,7 +13,7 @@ namespace Sidecar
         private static int Main()
         {
             var sb = new StringBuilder();
-            sb.AppendLine("Sidecar tray diagnostic");
+            sb.AppendLine("AudioSidecar tray diagnostic");
             sb.AppendLine("OS: " + Environment.OSVersion);
             sb.AppendLine("SessionId: " + System.Diagnostics.Process.GetCurrentProcess().SessionId);
             sb.AppendLine("UserInteractive: " + Environment.UserInteractive);
@@ -34,7 +34,7 @@ namespace Sidecar
             catch { }
 
             MessageBox.Show(sb.ToString() + "\n\n结果已写入: " + path,
-                "Sidecar 托盘诊断", MessageBoxButtons.OK, MessageBoxIcon.Information);
+                "AudioSidecar 托盘诊断", MessageBoxButtons.OK, MessageBoxIcon.Information);
             return 0;
         }
     }

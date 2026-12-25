@@ -62,7 +62,7 @@ namespace Sidecar
                 nid.uFlags = NIF_MESSAGE | NIF_ICON | NIF_TIP;
                 nid.uCallbackMessage = 0x0400 + 0x5EED;
                 nid.hIcon = icon.Handle;
-                nid.szTip = "Sidecar probe";
+                nid.szTip = "AudioSidecar probe";
 
                 if (!Shell_NotifyIcon(NIM_ADD, ref nid))
                 {

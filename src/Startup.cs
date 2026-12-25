@@ -6,7 +6,7 @@ namespace Sidecar
     public static class StartupManager
     {
         private const string RunKey = @"Software\Microsoft\Windows\CurrentVersion\Run";
-        private const string ValueName = "Sidecar";
+        private const string ValueName = "AudioSidecar";
 
         public static bool SetEnabled(bool enabled)
         {

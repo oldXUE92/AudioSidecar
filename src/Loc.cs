@@ -70,8 +70,8 @@ namespace Sidecar
 
             // Startup MessageBox
             {"startup_failed",        new[]{
-                "开机自启设置失败：Windows 安全策略或杀毒软件阻止了修改（与软件是否签名无关）。\n\n你可以尝试：\n1. 在杀毒/安全软件中放行本程序；\n2. 或手动把 Sidecar 的快捷方式放入「启动」文件夹（Win+R 输入 shell:startup）。",
-                "Failed to enable auto-start: a security policy or antivirus blocked the change (not related to code signing).\n\nYou can try:\n1. Allow this program in your antivirus/security software;\n2. Or manually put a Sidecar shortcut in the Startup folder (Win+R, type shell:startup)."
+                "开机自启设置失败：Windows 安全策略或杀毒软件阻止了修改（与软件是否签名无关）。\n\n你可以尝试：\n1. 在杀毒/安全软件中放行本程序；\n2. 或手动把 AudioSidecar 的快捷方式放入「启动」文件夹（Win+R 输入 shell:startup）。",
+                "Failed to enable auto-start: a security policy or antivirus blocked the change (not related to code signing).\n\nYou can try:\n1. Allow this program in your antivirus/security software;\n2. Or manually put an AudioSidecar shortcut in the Startup folder (Win+R, type shell:startup)."
             }},
         };
 

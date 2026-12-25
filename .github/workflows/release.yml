@@ -22,7 +22,7 @@ jobs:
 
       - name: Package zip
         shell: pwsh
-        run: Compress-Archive -Path "dist\Sidecar.exe" -DestinationPath "Sidecar-${{ github.ref_name }}.zip"
+        run: Compress-Archive -Path "dist\AudioSidecar.exe" -DestinationPath "AudioSidecar-${{ github.ref_name }}.zip"
 
       # ---- 代码签名（可选，需要购买代码签名证书）----
       # 拿到证书（PFX）后，把它和密码存为 GitHub Secrets：
@@ -38,14 +38,14 @@ jobs:
       #     $pfx = "$env:RUNNER_TEMP\cert.pfx"
       #     [IO.File]::WriteAllBytes($pfx, [Convert]::FromBase64String($env:CODESIGN_CERT_PFX_BASE64))
       #     $signtool = Get-ChildItem "C:\Program Files (x86)\Windows Kits\10\bin\*\x64\signtool.exe" | Sort-Object FullName -Descending | Select-Object -First 1 -ExpandProperty FullName
-      #     & $signtool sign /f $pfx /p $env:CODESIGN_PASSWORD /fd SHA256 /tr http://timestamp.digicert.com /td SHA256 "dist\Sidecar.exe"
+      #     & $signtool sign /f $pfx /p $env:CODESIGN_PASSWORD /fd SHA256 /tr http://timestamp.digicert.com /td SHA256 "dist\AudioSidecar.exe"
 
       - name: Create Release
         uses: softprops/action-gh-release@v2
         with:
           files: |
-            dist/Sidecar.exe
-            Sidecar-${{ github.ref_name }}.zip
+            dist/AudioSidecar.exe
+            AudioSidecar-${{ github.ref_name }}.zip
           generate_release_notes: true
           prerelease: ${{ contains(github.ref_name, '-') }}
           make_latest: ${{ contains(github.ref_name, '-') && 'false' || 'true' }}

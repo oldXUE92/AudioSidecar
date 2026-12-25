@@ -2,7 +2,7 @@
 
 ## 问题
 
-Sidecar 目前**未签名**，所以 Windows SmartScreen 会在每次启动时提示「Windows 已保护你的电脑 / 未知发布者」，需要手动点「更多信息 → 仍要运行」。
+AudioSidecar 目前**未签名**，所以 Windows SmartScreen 会在每次启动时提示「Windows 已保护你的电脑 / 未知发布者」，需要手动点「更多信息 → 仍要运行」。
 
 彻底消除这个提示的唯一办法是**给 exe 做代码签名**。普通个人自签证书无效（会被系统拒绝），必须使用**受信任 CA 签发**的证书。
 
@@ -52,7 +52,7 @@ Sidecar 目前**未签名**，所以 Windows SmartScreen 会在每次启动时�
   uses: actions/upload-artifact@v4
   with:
     name: sidecar-unsigned
-    path: dist/Sidecar.exe
+    path: dist/AudioSidecar.exe
 
 - name: Submit signing request
   id: sign

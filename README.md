@@ -1,19 +1,19 @@
-# Sidecar
+# AudioSidecar
 
 > 让坐在你旁边的人，也能听见。
 >
 > So the person sitting next to you isn't left in silence.
 
-Sidecar 是一个轻量级的 Windows 音频工具，最大的特点是**可以同时在多个音频输出设备上播放同一份音频**——选择多个输出设备（例如耳机 + 光纤音箱），让声音同时送往它们。名字取自摩托车旁的「挎斗」——那个坐在你旁边的座位。你用耳机玩游戏、语音交流时，旁边的人也能通过音箱听见。
+AudioSidecar 是一个轻量级的 Windows 音频工具，最大的特点是**可以同时在多个音频输出设备上播放同一份音频**——选择多个输出设备（例如耳机 + 光纤音箱），让声音同时送往它们。名字取自摩托车旁的「挎斗」——那个坐在你旁边的座位。你用耳机玩游戏、语音交流时，旁边的人也能通过音箱听见。
 
-Sidecar is a lightweight Windows audio tool whose key feature is that it can **play audio through multiple audio output devices at the same time** — pick several outputs (e.g. headphones + optical speakers) and the same sound goes to all of them at once. The name comes from a motorcycle's sidecar — the seat right beside the rider. While you game or chat on headphones, the person next to you hears the same sound through speakers.
+AudioSidecar is a lightweight Windows audio tool whose key feature is that it can **play audio through multiple audio output devices at the same time** — pick several outputs (e.g. headphones + optical speakers) and the same sound goes to all of them at once. The name comes from a motorcycle's sidecar — the seat right beside the rider. While you game or chat on headphones, the person next to you hears the same sound through speakers.
 
 ## 功能 / Features
 
 中文：
 
 - **设备快切**：勾选几个输出设备、设置一个全局热键（默认 `Alt+L`），按下即在所选设备间循环切换默认输出。
-- **声音镜像**：耳机保持系统默认设备、直连零延迟；Sidecar 只在旁边「旁路」复制一份，转送给一个或多个音箱/设备（如光纤 S/PDIF）。
+- **声音镜像**：耳机保持系统默认设备、直连零延迟；AudioSidecar 只在旁边「旁路」复制一份，转送给一个或多个音箱/设备（如光纤 S/PDIF）。
   - 支持**多目标**同时镜像、**音量**、**延迟档位**（最快/平衡/最稳）。
   - **镜像开关热键**（默认 `Alt+M`）。
   - **自动暂停/恢复**：当默认输出被切到「镜像目标设备」本身时，镜像自动暂停（避免自激）；切回其他设备时自动恢复。切换默认设备时镜像源也会自动跟随。
@@ -22,7 +22,7 @@ Sidecar is a lightweight Windows audio tool whose key feature is that it can **p
 English:
 
 - **Quick device switching**: check several output devices, set one global hotkey (default `Alt+L`), and press it to cycle the default output among the selected devices.
-- **Sound mirroring**: your headphones stay the system default device with zero added latency; Sidecar simply "taps" a copy and forwards it to one or more speakers/devices (e.g. optical S/PDIF).
+- **Sound mirroring**: your headphones stay the system default device with zero added latency; AudioSidecar simply "taps" a copy and forwards it to one or more speakers/devices (e.g. optical S/PDIF).
   - Supports **multiple targets** at once, **volume**, and **latency presets** (fastest / balanced / stable).
   - **Mirror toggle hotkey** (default `Alt+M`).
   - **Auto pause/resume**: when the default output is switched to the mirror target device itself, mirroring pauses automatically (to avoid feedback); switch back and it resumes. The mirror source also follows the default device automatically.
@@ -30,20 +30,24 @@ English:
 
 ## 为什么耳机零延迟 / Why zero latency for headphones
 
-耳机始终是系统的默认输出设备，游戏/语音**直接**渲染到耳机；Sidecar 不在耳机的播放链路上。镜像只通过 WASAPI 的「loopback 旁路」读取一份副本转给音箱，所以：
+耳机始终是系统的默认输出设备，游戏/语音**直接**渲染到耳机；AudioSidecar 不在耳机的播放链路上。镜像只通过 WASAPI 的「loopback 旁路」读取一份副本转给音箱，所以：
 
-Your headphones are always the system default output device — games/voice render **directly** to them; Sidecar is not in the headphone path. Mirroring only reads a copy through WASAPI loopback and forwards it to the speakers, so:
+Your headphones are always the system default output device — games/voice render **directly** to them; AudioSidecar is not in the headphone path. Mirroring only reads a copy through WASAPI loopback and forwards it to the speakers, so:
 
 - 耳机路径新增延迟 = **0ms**；音箱路径约 20–120ms（对「旁边的人听」无影响，可在设置里调）。
 - Headphone path added latency = **0ms**; speaker path ≈ 20–120ms (irrelevant for a person listening next to you; adjustable in settings).
 
 ## 下载与安装 / Download & install
 
-1. 到本仓库的 [Releases](https://github.com/oldXUE92/Sidecar/releases) 页面，下载最新版的 `Sidecar.exe`（或 `.zip` 压缩包）。
+中文：
+
+1. 到本仓库的 [Releases](https://github.com/oldXUE92/AudioSidecar/releases) 页面，下载最新版的 `AudioSidecar.exe`（或 `.zip` 压缩包）。
 2. 解压/放到任意目录，双击运行即可。**无需安装**，无需额外运行时（Windows 10/11 自带 .NET Framework 4.8）。
 3. 设置会以 `settings.ini` 形式保存在 exe 同目录（便携式）。
 
-1. Go to the [Releases](https://github.com/oldXUE92/Sidecar/releases) page and download the latest `Sidecar.exe` (or the `.zip`).
+English:
+
+1. Go to the [Releases](https://github.com/oldXUE92/AudioSidecar/releases) page and download the latest `AudioSidecar.exe` (or the `.zip`).
 2. Put it anywhere and double-click to run. **No installation** and no extra runtime needed (Windows 10/11 ships with .NET Framework 4.8).
 3. Settings are saved as `settings.ini` next to the exe (portable).
 
@@ -53,10 +57,14 @@ Your headphones are always the system default output device — games/voice rend
 
 ## 使用 / Usage
 
+中文：
+
 1. 打开后，在「热键循环切换的设备」里勾选你想循环的输出设备；
 2. 在「声音镜像」里勾选要镜像到的设备（比如你的光纤音箱），点「启用镜像」；
 3. 按 `Alt+L` 循环切换默认输出，按 `Alt+M` 开关镜像；
 4. 热键在窗口最小化时依然全局生效。
+
+English:
 
 1. Open the app and check the output devices you want to cycle through under "Devices to cycle through".
 2. Under "Sound mirror", check the device(s) to mirror to (e.g. your optical speakers) and click "Enable mirror".

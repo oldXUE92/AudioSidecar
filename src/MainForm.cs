@@ -155,7 +155,7 @@ namespace Sidecar
 
         private void BuildUi()
         {
-            Text = "Sidecar";
+            Text = "AudioSidecar";
             ClientSize = new Size(460, 706);
             MinimumSize = new Size(460, 706);
             MaximizeBox = false;
@@ -629,7 +629,7 @@ namespace Sidecar
                     _settings.StartWithWindows = !enabled;
                     MessageBox.Show(
                         Loc.T("startup_failed"),
-                        "Sidecar", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                        "AudioSidecar", MessageBoxButtons.OK, MessageBoxIcon.Warning);
                 }
                 _settings.Save();
             }
@@ -659,7 +659,7 @@ namespace Sidecar
         {
             if (_tray == null) return;
             var def = DeviceManager.GetDefaultRenderDevice();
-            _tray.Text = "Sidecar - " + (def != null ? def.Name : Loc.T("none"));
+            _tray.Text = "AudioSidecar - " + (def != null ? def.Name : Loc.T("none"));
         }
 
         private void OnTrackMouseDown(object sender, MouseEventArgs e)

@@ -14,7 +14,7 @@ $outDir = Join-Path $root 'dist'
 New-Item -ItemType Directory -Force -Path $outDir | Out-Null
 
 # Product (GUI, no console window)
-& $csc /nologo /target:winexe /platform:anycpu /optimize+ "/resource:$root\app.ico,app.ico" "/win32icon:$root\app.ico" "/out:$outDir\Sidecar.exe" @refs @src
+& $csc /nologo /target:winexe /platform:anycpu /optimize+ "/resource:$root\app.ico,app.ico" "/win32icon:$root\app.ico" "/out:$outDir\AudioSidecar.exe" @refs @src
 if ($LASTEXITCODE -ne 0) { throw "build failed (app)" }
 
 # Verify helper (console) for device enumeration checks
@@ -39,4 +39,4 @@ $verifyMirrorSrc = @(
 & $csc /nologo /target:exe /platform:anycpu "/out:$outDir\verify_mirror.exe" @refs @verifyMirrorSrc
 if ($LASTEXITCODE -ne 0) { throw "build failed (verify_mirror)" }
 
-Write-Host "OK: $outDir\Sidecar.exe , $outDir\verify.exe , $outDir\verify_mirror.exe"
+Write-Host "OK: $outDir\AudioSidecar.exe , $outDir\verify.exe , $outDir\verify_mirror.exe"

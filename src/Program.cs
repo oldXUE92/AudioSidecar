@@ -10,11 +10,11 @@ namespace Sidecar
     internal static class Program
     {
         private static Mutex _singleInstance;
-        private const string MutexName = "Local\\Sidecar.SingleInstance";
+        private const string MutexName = "Local\\AudioSidecar.SingleInstance";
 
         // Registered window message used by a second launch to ask the running
         // instance to bring its window to the front.
-        private static readonly uint ShowWindowMsg = RegisterWindowMessage("Sidecar.ShowWindow");
+        private static readonly uint ShowWindowMsg = RegisterWindowMessage("AudioSidecar.ShowWindow");
 
         [DllImport("user32.dll", CharSet = CharSet.Unicode)]
         private static extern uint RegisterWindowMessage(string lpString);
@@ -101,7 +101,7 @@ namespace Sidecar
             {
                 _tray = new NotifyIcon();
                 _tray.Icon = AppIcon.Create();
-                _tray.Text = "Sidecar";
+                _tray.Text = "AudioSidecar";
                 _tray.Visible = true;
                 _tray.ContextMenuStrip = BuildMenu();
                 _tray.DoubleClick += delegate { _form.ShowWindow(); };
@@ -117,7 +117,7 @@ namespace Sidecar
                 {
                     MessageBox.Show(
                         string.Format(Loc.T("tray_unavailable_hint"), trayError),
-                        "Sidecar", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                        "AudioSidecar", MessageBoxButtons.OK, MessageBoxIcon.Warning);
                 };
             }
 

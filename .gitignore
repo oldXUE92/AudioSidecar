@@ -11,3 +11,8 @@ bin/
 
 # UI mockups (design reference, not shipped)
 ui图/
+
+# local run artifacts (settings and downloaded binaries)
+/settings.ini
+/Sidecar.exe
+/AudioSidecar.exe

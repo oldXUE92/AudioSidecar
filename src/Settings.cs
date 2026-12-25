@@ -65,7 +65,7 @@ namespace Sidecar
             try
             {
                 var sb = new StringBuilder();
-                sb.AppendLine("# Sidecar settings");
+                sb.AppendLine("# AudioSidecar settings");
                 sb.AppendLine("hotkey_mod=" + HotkeyModifiers);
                 sb.AppendLine("hotkey_key=" + HotkeyKey);
                 sb.AppendLine("mirror_hotkey_mod=" + MirrorHotkeyModifiers);
