@@ -16,8 +16,9 @@ AudioSidecar is a lightweight Windows audio tool whose key feature is that it ca
 - **声音镜像**：耳机保持系统默认设备、直连零延迟；AudioSidecar 只在旁边「旁路」复制一份，转送给一个或多个音箱/设备（如光纤 S/PDIF）。
   - 支持**多目标**同时镜像、**音量**、**延迟档位**（最快/平衡/最稳）。
   - **镜像开关热键**（默认 `Alt+M`）。
-  - **自动暂停/恢复**：当默认输出被切到「镜像目标设备」本身时，镜像自动暂停（避免自激）；切回其他设备时自动恢复。切换默认设备时镜像源也会自动跟随。
+  - **默认设备跳过**：默认输出设备永远不会接收镜像音频（即使它也被勾选为镜像目标）；镜像会继续发往其他目标，切换默认设备时镜像源也会自动跟随。
 - **双语界面**：可在应用内随时切换中文 / English。
+- **浅/深主题 + 新界面**：可跟随 Windows 自动切换主题，也可手动选择浅色或深色（选择会被记住）。
 
 English:
 
@@ -25,8 +26,9 @@ English:
 - **Sound mirroring**: your headphones stay the system default device with zero added latency; AudioSidecar simply "taps" a copy and forwards it to one or more speakers/devices (e.g. optical S/PDIF).
   - Supports **multiple targets** at once, **volume**, and **latency presets** (fastest / balanced / stable).
   - **Mirror toggle hotkey** (default `Alt+M`).
-  - **Auto pause/resume**: when the default output is switched to the mirror target device itself, mirroring pauses automatically (to avoid feedback); switch back and it resumes. The mirror source also follows the default device automatically.
+  - **The default device is skipped**: the default output never receives mirrored audio (even if it is also checked as a mirror target); mirroring keeps playing to the other targets, and the mirror source follows the default device automatically.
 - **Bilingual UI**: switch between 中文 and English right inside the app.
+- **Light/dark theme + new UI**: follows the Windows theme automatically, or pick light/dark manually (the choice is remembered).
 
 ## 为什么耳机零延迟 / Why zero latency for headphones
 
